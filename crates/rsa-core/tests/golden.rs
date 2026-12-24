@@ -105,3 +105,17 @@ fn shared_primes_are_hidden_by_default() {
     }
     assert_eq!(shared_primes(&[], false), Ok(vec![]));
 }
+
+#[test]
+fn copies_of_a_key_are_not_a_shared_prime() {
+    let key = |n: u32| DistinctKey {
+        modulus: BigUint::from(n),
+        fingerprint: n.to_string(),
+    };
+    assert_eq!(
+        shared_primes(&[key(15), key(15)], true),
+        Ok(vec![None, None])
+    );
+    let found = shared_primes(&[key(15), key(15), key(21)], true).unwrap();
+    assert!(found.iter().all(Option::is_some));
+}

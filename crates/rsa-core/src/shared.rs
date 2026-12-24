@@ -15,12 +15,13 @@ const SHORT_FINGERPRINT: usize = 12;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DistinctKey {
     pub modulus: BigUint,
-    /// SHA-256 of the public key, in hexadecimal.
+    /// SHA-256 of the big-endian modulus, in hexadecimal.
     pub fingerprint: String,
 }
 
 /// The finding of every key, in order: `None` when it shares no prime.
 ///
+/// Two copies of a key share no prime with each other: only a third key can give them a finding.
 /// `reveal` puts the recovered primes in the evidence.
 pub fn shared_primes(
     keys: &[DistinctKey],
@@ -39,7 +40,8 @@ pub fn shared_primes(
             } else {
                 gcd
             };
-            Some(finding(i, &factor, keys, reveal))
+            let copies = moduli.iter().filter(|m| **m == factor).count();
+            (copies < 2).then(|| finding(i, &factor, keys, reveal))
         })
         .collect();
     Ok(findings)
