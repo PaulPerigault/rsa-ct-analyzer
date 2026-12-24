@@ -1,0 +1,17 @@
+[
+  {
+    "name": "weak-512-pem",
+    "modulus": "f787cb6a32b86f91a22b4f9d8ffd4ef7e672698ba08866b9965c1c303c078a56bb4ef3df78cc229daa02c55f2a4d05bdb1c1bb419516fd0bb5e489bbeef12711",
+    "exponent": 65537,
+    "findings": [
+      {
+        "id": "key-size",
+        "severity": "critical",
+        "title": "512-bit RSA modulus can be factored with commodity hardware",
+        "evidence": {
+          "bits": "512"
+        }
+      }
+    ]
+  }
+]

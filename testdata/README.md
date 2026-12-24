@@ -23,3 +23,6 @@ The keys are weak on purpose. They protect nothing. Every certificate is signed 
 | `certs/ecdsa-p256.pem` | ECDSA certificate | skipped (not RSA) |
 | `keys/public-pkix-2048.pem` | `ok-2048` as a PKIX `PUBLIC KEY` | `duplicate-key` with `ok-2048` |
 | `keys/public-pkcs1-4096.pem` | `ok-4096` as a PKCS#1 `RSA PUBLIC KEY` | `duplicate-key` with `ok-4096` |
+
+`golden/` holds what the Go analysis finds on each of these keys, on a few chosen numbers and with batch GCD
+(`task data:golden`). `crates/rsa-core` reads the same files, so the two implementations cannot drift apart unnoticed. Findings about a certificate or a source are left out: the Rust crate only sees numbers.
