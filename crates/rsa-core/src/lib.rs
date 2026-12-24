@@ -8,6 +8,7 @@ pub mod checks;
 pub mod factor;
 pub mod finding;
 pub mod prime;
+pub mod shared;
 
 pub use batch_gcd::{NonPositive, batch_gcd};
 pub use checks::{Options, check_key};
@@ -17,3 +18,4 @@ pub use finding::{
     SMALL_FACTOR, Severity,
 };
 pub use prime::is_probable_prime;
+pub use shared::{DistinctKey, shared_primes};
