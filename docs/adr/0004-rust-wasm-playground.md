@@ -1,6 +1,6 @@
 # ADR 0004: Rust and WebAssembly for the web playground
 
-Status: proposed (2026-11-12). To be accepted or rejected before the first v0.2.0 issue starts.
+Status: accepted (2026-12-24, proposed 2026-11-12).
 
 ## Context
 
@@ -13,7 +13,7 @@ WebAssembly packages, with a pinned toolchain and parity tests against its TypeS
 Compiling the Go code to WebAssembly (`GOOS=js`) is possible but ships a multi-megabyte runtime, which
 conflicts with the zero-JavaScript-by-default budget of the site.
 
-## Decision (proposed)
+## Decision
 
 Write a `crates/rsa-core` Rust crate with the base checks (key size, small factor, perfect square, Fermat,
 batch GCD), compile it to `wasm32-unknown-unknown`, and load it in an Astro island only after an explicit
