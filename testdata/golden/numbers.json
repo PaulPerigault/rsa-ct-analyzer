@@ -1,0 +1,361 @@
+[
+  {
+    "name": "one",
+    "modulus": "1",
+    "exponent": 1,
+    "findings": [
+      {
+        "id": "key-size",
+        "severity": "critical",
+        "title": "1-bit RSA modulus can be factored with commodity hardware",
+        "evidence": {
+          "bits": "1"
+        }
+      },
+      {
+        "id": "public-exponent",
+        "severity": "critical",
+        "title": "public exponent 1 is invalid",
+        "detail": "RSA needs an odd exponent ≥ 3 coprime with φ(n); e=1 does not encrypt at all.",
+        "evidence": {
+          "exponent": "1"
+        }
+      },
+      {
+        "id": "perfect-square",
+        "severity": "critical",
+        "title": "modulus is a perfect square (n = p²)",
+        "detail": "The private key can be recovered from the public key alone.",
+        "evidence": {
+          "factor_bits_large": "1",
+          "factor_bits_small": "1",
+          "p": "1",
+          "q": "1"
+        }
+      }
+    ]
+  },
+  {
+    "name": "tiny",
+    "modulus": "f",
+    "exponent": 2,
+    "findings": [
+      {
+        "id": "key-size",
+        "severity": "critical",
+        "title": "4-bit RSA modulus can be factored with commodity hardware",
+        "evidence": {
+          "bits": "4"
+        }
+      },
+      {
+        "id": "public-exponent",
+        "severity": "critical",
+        "title": "public exponent 2 is invalid",
+        "detail": "RSA needs an odd exponent ≥ 3 coprime with φ(n); e=1 does not encrypt at all.",
+        "evidence": {
+          "exponent": "2"
+        }
+      },
+      {
+        "id": "small-factor",
+        "severity": "critical",
+        "title": "modulus is divisible by the small prime 3",
+        "detail": "The private key can be recovered from the public key alone.",
+        "evidence": {
+          "factor_bits_large": "3",
+          "factor_bits_small": "2",
+          "p": "3",
+          "q": "5"
+        }
+      }
+    ]
+  },
+  {
+    "name": "prime-127",
+    "modulus": "7fffffffffffffffffffffffffffffff",
+    "exponent": 3,
+    "findings": [
+      {
+        "id": "key-size",
+        "severity": "critical",
+        "title": "127-bit RSA modulus can be factored with commodity hardware",
+        "evidence": {
+          "bits": "127"
+        }
+      },
+      {
+        "id": "prime-modulus",
+        "severity": "critical",
+        "title": "modulus is prime, not a product of two primes",
+        "detail": "φ(n) = n−1 is public, so the private exponent is computable."
+      },
+      {
+        "id": "public-exponent",
+        "severity": "medium",
+        "title": "public exponent 3 is fragile",
+        "detail": "Enables cube-root attacks on unpadded messages and Bleichenbacher e=3 signature forgery against lax verifiers.",
+        "evidence": {
+          "exponent": "3"
+        }
+      }
+    ]
+  },
+  {
+    "name": "prime-521",
+    "modulus": "1ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "exponent": 17,
+    "findings": [
+      {
+        "id": "key-size",
+        "severity": "critical",
+        "title": "521-bit RSA modulus can be factored with commodity hardware",
+        "evidence": {
+          "bits": "521"
+        }
+      },
+      {
+        "id": "prime-modulus",
+        "severity": "critical",
+        "title": "modulus is prime, not a product of two primes",
+        "detail": "φ(n) = n−1 is public, so the private exponent is computable."
+      },
+      {
+        "id": "public-exponent",
+        "severity": "low",
+        "title": "public exponent 17 is below the standard 65537",
+        "detail": "Exponents below 2^16+1 are discouraged by NIST SP 800-56B (§6.2).",
+        "evidence": {
+          "exponent": "17"
+        }
+      }
+    ]
+  },
+  {
+    "name": "square",
+    "modulus": "3fffffffffffffffffffffffffffffff00000000000000000000000000000001",
+    "exponent": 65535,
+    "findings": [
+      {
+        "id": "key-size",
+        "severity": "critical",
+        "title": "254-bit RSA modulus can be factored with commodity hardware",
+        "evidence": {
+          "bits": "254"
+        }
+      },
+      {
+        "id": "perfect-square",
+        "severity": "critical",
+        "title": "modulus is a perfect square (n = p²)",
+        "detail": "The private key can be recovered from the public key alone.",
+        "evidence": {
+          "factor_bits_large": "127",
+          "factor_bits_small": "127",
+          "p": "7fffffffffffffffffffffffffffffff",
+          "q": "7fffffffffffffffffffffffffffffff"
+        }
+      },
+      {
+        "id": "public-exponent",
+        "severity": "low",
+        "title": "public exponent 65535 is below the standard 65537",
+        "detail": "Exponents below 2^16+1 are discouraged by NIST SP 800-56B (§6.2).",
+        "evidence": {
+          "exponent": "65535"
+        }
+      }
+    ]
+  },
+  {
+    "name": "two-primes-far",
+    "modulus": "fffffffffffffffffffffffffffffffdffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff80000000000000000000000000000001",
+    "exponent": 65537,
+    "findings": [
+      {
+        "id": "key-size",
+        "severity": "critical",
+        "title": "648-bit RSA modulus can be factored with commodity hardware",
+        "evidence": {
+          "bits": "648"
+        }
+      }
+    ]
+  },
+  {
+    "name": "close-17-bit",
+    "modulus": "100040003",
+    "exponent": 65539,
+    "findings": [
+      {
+        "id": "key-size",
+        "severity": "critical",
+        "title": "33-bit RSA modulus can be factored with commodity hardware",
+        "evidence": {
+          "bits": "33"
+        }
+      },
+      {
+        "id": "close-primes",
+        "severity": "critical",
+        "title": "the two primes are close: factored with Fermat's method",
+        "detail": "The private key can be recovered from the public key alone.",
+        "evidence": {
+          "factor_bits_large": "17",
+          "factor_bits_small": "17",
+          "p": "10001",
+          "q": "10003"
+        }
+      }
+    ]
+  },
+  {
+    "name": "pseudoprime-67",
+    "modulus": "7ffffffffffffffff",
+    "exponent": 65537,
+    "findings": [
+      {
+        "id": "key-size",
+        "severity": "critical",
+        "title": "67-bit RSA modulus can be factored with commodity hardware",
+        "evidence": {
+          "bits": "67"
+        }
+      }
+    ]
+  },
+  {
+    "name": "pseudoprime-101",
+    "modulus": "1fffffffffffffffffffffffff",
+    "exponent": 65537,
+    "findings": [
+      {
+        "id": "key-size",
+        "severity": "critical",
+        "title": "101-bit RSA modulus can be factored with commodity hardware",
+        "evidence": {
+          "bits": "101"
+        }
+      }
+    ]
+  },
+  {
+    "name": "pseudoprime-129",
+    "modulus": "100000000000000000000000000000001",
+    "exponent": 65537,
+    "findings": [
+      {
+        "id": "key-size",
+        "severity": "critical",
+        "title": "129-bit RSA modulus can be factored with commodity hardware",
+        "evidence": {
+          "bits": "129"
+        }
+      }
+    ]
+  },
+  {
+    "name": "bits-1023",
+    "modulus": "4000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001",
+    "exponent": 65537,
+    "findings": [
+      {
+        "id": "key-size",
+        "severity": "critical",
+        "title": "1023-bit RSA modulus can be factored with commodity hardware",
+        "evidence": {
+          "bits": "1023"
+        }
+      },
+      {
+        "id": "small-factor",
+        "severity": "critical",
+        "title": "modulus is divisible by the small prime 5",
+        "detail": "The private key can be recovered from the public key alone.",
+        "evidence": {
+          "factor_bits_large": "1020",
+          "factor_bits_small": "3",
+          "p": "5",
+          "q": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccd"
+        }
+      }
+    ]
+  },
+  {
+    "name": "bits-1024",
+    "modulus": "8000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001",
+    "exponent": 65537,
+    "findings": [
+      {
+        "id": "small-factor",
+        "severity": "critical",
+        "title": "modulus is divisible by the small prime 3",
+        "detail": "The private key can be recovered from the public key alone.",
+        "evidence": {
+          "factor_bits_large": "1022",
+          "factor_bits_small": "2",
+          "p": "3",
+          "q": "2aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab"
+        }
+      },
+      {
+        "id": "key-size",
+        "severity": "high",
+        "title": "1024-bit RSA modulus is below the 2048-bit minimum",
+        "detail": "NIST SP 800-131A disallows RSA below 2048 bits for new keys.",
+        "evidence": {
+          "bits": "1024",
+          "minimum": "2048"
+        }
+      }
+    ]
+  },
+  {
+    "name": "bits-2047",
+    "modulus": "40000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001",
+    "exponent": 65537,
+    "findings": [
+      {
+        "id": "small-factor",
+        "severity": "critical",
+        "title": "modulus is divisible by the small prime 5",
+        "detail": "The private key can be recovered from the public key alone.",
+        "evidence": {
+          "factor_bits_large": "2044",
+          "factor_bits_small": "3",
+          "p": "5",
+          "q": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccd"
+        }
+      },
+      {
+        "id": "key-size",
+        "severity": "high",
+        "title": "2047-bit RSA modulus is below the 2048-bit minimum",
+        "detail": "NIST SP 800-131A disallows RSA below 2048 bits for new keys.",
+        "evidence": {
+          "bits": "2047",
+          "minimum": "2048"
+        }
+      }
+    ]
+  },
+  {
+    "name": "bits-2048",
+    "modulus": "80000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001",
+    "exponent": 65537,
+    "findings": [
+      {
+        "id": "small-factor",
+        "severity": "critical",
+        "title": "modulus is divisible by the small prime 3",
+        "detail": "The private key can be recovered from the public key alone.",
+        "evidence": {
+          "factor_bits_large": "2046",
+          "factor_bits_small": "2",
+          "p": "3",
+          "q": "2aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab"
+        }
+      }
+    ]
+  }
+]

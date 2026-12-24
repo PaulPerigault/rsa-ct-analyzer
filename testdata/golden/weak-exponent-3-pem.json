@@ -1,0 +1,18 @@
+[
+  {
+    "name": "weak-exponent-3-pem",
+    "modulus": "ab4375ca0a208933ae87690bea8cdb75ca2b98081667c34a860ff3e0856ea5eaa8f01a54c20ab1e040454536d22acfa62ef449d5c0956d25b85280e065c340caf8719314cb45f0528ab867cf50db560ae3bbb89038436c7ef0785a5f2f2f23218af58cb04366195d0248a89644f37233c4905c96acff8c21ae6bd9f3f65d91376d03d28382ca552c7fcc0c7062547a08945d7f9d6bdd541c4091f55e708453664d7bd46d66ab730f7446bc9c926d7c08013f8a1e8668daada94fcd9fb683b2a6e8ca65cc31ae363f47d67d8ffdad6adeb7e04028669c408c8ad7c9b07a3b3485546b20d2aadce4bb59a54d985465d9ffe83ea9faceb16f9d79c69639f2759905",
+    "exponent": 3,
+    "findings": [
+      {
+        "id": "public-exponent",
+        "severity": "medium",
+        "title": "public exponent 3 is fragile",
+        "detail": "Enables cube-root attacks on unpadded messages and Bleichenbacher e=3 signature forgery against lax verifiers.",
+        "evidence": {
+          "exponent": "3"
+        }
+      }
+    ]
+  }
+]

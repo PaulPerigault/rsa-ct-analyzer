@@ -182,6 +182,11 @@ tasks:
     cmds:
       - go run ./dev/gen-testdata -out testdata
 
+  data:golden:
+    desc: Regenerate testdata/golden/, what the Go analysis finds and the Rust crate must reproduce (a test fails when it is stale)
+    cmds:
+      - go run ./dev/gen-golden -data testdata
+
   data:check:
     desc: Fail if testdata/ differs from what the generator produces
     vars:
