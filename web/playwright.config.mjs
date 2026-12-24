@@ -7,7 +7,13 @@ export default defineConfig({
   forbidOnly: Boolean(process.env.CI),
   reporter: 'list',
   use: { baseURL: `http://127.0.0.1:${port}` },
-  projects: [{ name: 'chromium', use: devices['Desktop Chrome'] }],
+  // The CI uses the Chrome of the runner: nothing is downloaded without a checksum.
+  projects: [
+    {
+      name: 'chromium',
+      use: { ...devices['Desktop Chrome'], channel: process.env.CI ? 'chrome' : undefined },
+    },
+  ],
   webServer: {
     command: `node e2e/server.mjs ${port}`,
     port,

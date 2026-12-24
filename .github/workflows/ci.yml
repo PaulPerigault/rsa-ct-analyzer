@@ -122,10 +122,8 @@ jobs:
         run: cargo install --locked wasm-bindgen-cli@0.2.130
       - run: task web:install
       - run: task web:verify
-      - name: browser of the locked Playwright
-        run: npx playwright install --with-deps --only-shell chromium
-        working-directory: web
-      - run: task web:e2e
+      - name: browser tests (Chrome of the runner)
+        run: task web:e2e
       - name: known vulnerabilities of the packages
         run: npm audit --audit-level=high
         working-directory: web

@@ -134,13 +134,14 @@ import Textarea from '@paulperigault/astro/Textarea.astro';
   form.addEventListener('focusin', () => start(), { once: true });
   form.addEventListener('submit', (event) => event.preventDefault());
   run.addEventListener('click', () => {
-    if (!stop.disabled) return;
-    result.replaceChildren();
+    // Also while a check runs: the key must not stay in the field.
     if (PRIVATE_KEY_BLOCK.test(input.value)) {
       input.value = '';
-      status.textContent = PRIVATE_KEY_MESSAGE;
-      return;
+      result.replaceChildren();
+      return end(PRIVATE_KEY_MESSAGE);
     }
+    if (!stop.disabled) return;
+    result.replaceChildren();
     status.textContent = 'Checking...';
     running(true);
     start().postMessage(input.value);

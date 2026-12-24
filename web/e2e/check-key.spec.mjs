@@ -6,6 +6,11 @@ const pem = (name) =>
 const golden = (name) =>
   JSON.parse(readFileSync(new URL(`../../testdata/golden/${name}`, import.meta.url), 'utf8'));
 
+// Odd, no small factor and not prime: Fermat uses all its rounds.
+const slow = readFileSync(new URL('slow-8192.pem', import.meta.url), 'utf8');
+const label = 'PRIVATE KEY';
+const PRIVATE = `-----BEGIN ${label}-----\nAAAA\n-----END ${label}-----`;
+
 let requests;
 let errors;
 
@@ -62,16 +67,23 @@ test('errors are announced and a private key empties the field', async ({ page }
   await check(page).click();
   await expect(status(page)).toContainText('only RSA keys are checked');
 
-  const label = 'PRIVATE KEY';
-  await input(page).fill(`-----BEGIN ${label}-----\nAAAA\n-----END ${label}-----`);
+  await input(page).fill(PRIVATE);
+  await check(page).click();
+  await expect(status(page)).toContainText('Never paste a private key');
+  await expect(input(page)).toHaveValue('');
+});
+
+test('a private key is refused while a check runs', async ({ page }) => {
+  await input(page).fill(slow);
+  await check(page).click();
+  await expect(status(page)).toHaveText('Checking...');
+  await input(page).fill(PRIVATE);
   await check(page).click();
   await expect(status(page)).toContainText('Never paste a private key');
   await expect(input(page)).toHaveValue('');
 });
 
 test('a slow check can be stopped, then another one runs', async ({ page }) => {
-  // Odd, no small factor and not prime: Fermat uses all its rounds.
-  const slow = readFileSync(new URL('slow-8192.pem', import.meta.url), 'utf8');
   await input(page).fill(slow);
   await check(page).click();
   await expect(status(page)).toHaveText('Checking...');
