@@ -210,6 +210,7 @@ internal/
   ct/mocklog/           simulated CT log for tests and demos
   version/              build information (ldflags)
 pkg/batchgcd/           reusable batch GCD on math/big
+crates/rsa-core/       the same modulus checks and batch GCD in Rust, for the web playground
 dev/                    gen-testdata, readme-gen, checkdocs, commitlint
 tools/                  go.mod with the pinned dev tools (tool directives)
 testdata/               generated certificates and keys; ct/ holds recorded RFC 6962 responses
