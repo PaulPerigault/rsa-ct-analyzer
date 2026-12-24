@@ -171,6 +171,7 @@ gcds, err := batchgcd.Compute(ctx, moduli) // gcds[i] = gcd(moduli[i], product o
 task setup        # modules, .env, Git hooks (Lefthook)
 task verify       # fmt, lint, tests -race, docs, testdata, govulncheck, gitleaks
 task test         # go test -race -count=1 -cover ./...
+task fuzz         # fuzz the key and CT entry parsers, 30 seconds each
 task lint         # go vet + golangci-lint (depguard, funlen, gocyclo)
 task security     # govulncheck and gitleaks (tree and history)
 task build:all    # five platforms in dist/ with SHA256SUMS

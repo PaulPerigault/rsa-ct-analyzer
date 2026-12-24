@@ -81,6 +81,12 @@ tasks:
     cmds:
       - go test -race -count=1 -cover ./...
 
+  fuzz:
+    desc: Run each parser fuzz target for 30 seconds (the seeds also run in `task test`)
+    cmds:
+      - go test -run FuzzParseBytes -fuzz FuzzParseBytes -fuzztime 30s ./internal/keys
+      - go test -run FuzzParseEntry -fuzz FuzzParseEntry -fuzztime 30s ./internal/ct
+
   lint:
     desc: go vet and golangci-lint (depguard, funlen, gocyclo...)
     cmds:
