@@ -5,7 +5,7 @@ Status: accepted (2026-11-12)
 ## Context
 
 Finding RSA moduli that share a prime is O(n²) with pairwise GCD. Bernstein's product-tree and
-remainder-tree algorithm is quasi-linear. The first version called an external C++ tool
+remainder-tree algorithm is quasi-linear in theory, about n^1.58 with `math/big` ([measures](../perf.md)). The first version called an external C++ tool
 (`batch_gcd` from the Cisco mercury project) through a CSV-to-hex conversion and a subprocess.
 
 ## Decision
