@@ -39,3 +39,8 @@ Thumbs.db
 # Rust build output
 /target/
 /web/wasm/
+
+# Web playground
+/web/node_modules/
+/web/dist/
+/web/.astro/

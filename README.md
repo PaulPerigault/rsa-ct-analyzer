@@ -191,7 +191,12 @@ task wasm:build   # WebAssembly module in web/wasm, with a size budget (cargo in
 task wasm:check   # two builds must give the same bytes
 task docker:build # distroless, non-root image
 task docker:scan  # Trivy on the image
+task web:install  # packages of the site (needs Node 24)
+task web:build    # static site in web/dist
+task web:verify   # format, types, build and tests of the site
 ```
+
+The static site that presents the tool is in [`web/`](web/); it is not deployed. The `web:*` tasks need Node and are not part of `task verify`.
 
 Dev tools (`golangci-lint`, `govulncheck`, `gitleaks`, `lefthook`, `task`) are Go `tool` directives in [`tools/go.mod`](tools/go.mod): versions and hashes are locked by `tools/go.sum`, nothing is downloaded unverified ([ADR 0003](docs/adr/0003-taskfile-and-lefthook.md)). Hooks: `pre-commit` (gitleaks on staged files, gofmt, lint), `commit-msg` (Conventional Commits), `pre-push` (`task verify`).
 
@@ -213,6 +218,7 @@ internal/
   version/              build information (ldflags)
 pkg/batchgcd/           reusable batch GCD on math/big
 crates/rsa-core/       the same modulus checks and batch GCD in Rust, for the web playground
+web/                    static Astro site that presents the tool (not deployed)
 dev/                    gen-testdata, readme-gen, checkdocs, commitlint
 tools/                  go.mod with the pinned dev tools (tool directives)
 testdata/               generated certificates and keys; ct/ holds recorded RFC 6962 responses

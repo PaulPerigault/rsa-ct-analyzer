@@ -1,0 +1,114 @@
+---
+import Table from '@paulperigault/astro/Table.astro';
+import Base from '../layouts/Base.astro';
+import { checks } from '../lib/checks';
+import { loadSamples } from '../lib/samples';
+
+const description =
+  'Find weak RSA keys in X.509 certificates and Certificate Transparency logs with a command line tool.';
+
+const samples = loadSamples().map((sample) => ({
+  name: sample.name,
+  bits: String(sample.bits),
+  findings: sample.findings.map((f) => `${f.id} (${f.severity})`).join(', ') || 'no finding',
+}));
+
+const install = `git clone https://github.com/PaulPerigault/rsa-ct-analyzer.git
+cd rsa-ct-analyzer
+cp .env.example .env
+task setup     # modules, pinned tools, Git hooks`;
+
+const scan = `task build                                                   # bin/rsa-ct-analyzer
+./bin/rsa-ct-analyzer scan testdata/certs                    # table output`;
+---
+
+<Base title="rsa-ct-analyzer: find weak RSA keys" description={description}>
+  <h1>rsa-ct-analyzer</h1>
+  <p>
+    Find weak RSA keys in X.509 certificates and Certificate Transparency logs: small moduli, bad
+    exponents, factorable keys, reused keys, and primes shared between keys.
+  </p>
+  <p>
+    <a href="https://github.com/PaulPerigault/rsa-ct-analyzer">Source code on GitHub</a>
+  </p>
+
+  <section aria-labelledby="finds">
+    <h2 id="finds">What it finds</h2>
+    <Table
+      caption="Checks, finding IDs and severities"
+      columns={[
+        { key: 'check', label: 'Check' },
+        { key: 'id', label: 'ID' },
+        { key: 'severity', label: 'Severity' },
+      ]}
+      rows={checks}
+      rowHeader="check"
+    />
+  </section>
+
+  <section aria-labelledby="example">
+    <h2 id="example">Recorded example</h2>
+    <p>
+      These keys are made for the tests. The Go tests keep these results up to date. The table
+      covers the checks on the key itself and shared primes.
+    </p>
+    <p>
+      It leaves out <code>duplicate-key</code>, <code>weak-signature</code>, <code>expired</code>{' '}
+      and
+      <code>private-key-material</code>. A file with no finding here can still get one of these from
+      <code>scan</code>.
+    </p>
+    <Table
+      caption="Results for the sample keys"
+      columns={[
+        { key: 'name', label: 'File' },
+        { key: 'bits', label: 'Size in bits', numeric: true },
+        { key: 'findings', label: 'Findings' },
+      ]}
+      rows={samples}
+      rowHeader="name"
+    />
+  </section>
+
+  <section aria-labelledby="batch-gcd">
+    <h2 id="batch-gcd">How shared primes are found</h2>
+    <p>
+      Two RSA moduli that share one prime factor are both broken: their greatest common divisor
+      (GCD) is that prime, and the private keys follow. Comparing every pair of moduli costs O(n²).
+      The tool uses Bernstein's batch GCD instead: it builds a product tree, then a remainder tree.
+      This avoids comparing the pairs.
+    </p>
+  </section>
+
+  <section aria-labelledby="limits">
+    <h2 id="limits">Limits</h2>
+    <ul>
+      <li>
+        Batch GCD finds primes shared between the keys you give it. It cannot prove a key is safe,
+        only that it is not trivially broken.
+      </li>
+      <li>
+        Fermat's method is bounded: it catches close primes, not every structured weakness. ROCA and
+        other fingerprint-based checks are not implemented.
+      </li>
+      <li>
+        Memory grows with the number of moduli. Do not expect millions of keys to fit on a laptop.
+      </li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="try">
+    <h2 id="try">Try it on your keys</h2>
+    <p>
+      You need Go 1.27+ and <a href="https://taskfile.dev">Task</a>. The README lists the other
+      prerequisites.
+    </p>
+    <p>Install:</p>
+    <pre tabindex="0" role="region" aria-label="Install commands"><code>{install}</code></pre>
+    <p>
+      Scan the sample files. To scan your own keys, replace <code>testdata/certs</code> with your
+      path.
+    </p>
+    <pre tabindex="0" role="region" aria-label="Scan commands"><code>{scan}</code></pre>
+  </section>
+</Base>

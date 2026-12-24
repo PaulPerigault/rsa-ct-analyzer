@@ -1,0 +1,47 @@
+---
+import '@paulperigault/css';
+import '../styles/site.css';
+import Container from '@paulperigault/astro/Container.astro';
+import SiteFooter from '@paulperigault/astro/SiteFooter.astro';
+import SkipLink from '@paulperigault/astro/SkipLink.astro';
+
+interface Props {
+  title: string;
+  description: string;
+}
+
+const { title, description } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>{title}</title>
+  </head>
+  <body>
+    <SkipLink href="#content">Skip to content</SkipLink>
+    <Container as="main" class="page">
+      <div id="content" tabindex="-1">
+        <slot />
+      </div>
+    </Container>
+    <Container>
+      <SiteFooter>
+        <p slot="identity">
+          <a href="https://github.com/PaulPerigault/rsa-ct-analyzer/blob/main/LICENSE">
+            MIT license
+          </a>
+        </p>
+        <p slot="contact">Author: Paul Perigault</p>
+        <p slot="links">
+          <a href="https://paulperigault.fr">paulperigault.fr</a>
+        </p>
+      </SiteFooter>
+    </Container>
+  </body>
+</html>
