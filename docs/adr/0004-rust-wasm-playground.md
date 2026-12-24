@@ -19,6 +19,10 @@ Write a `crates/rsa-core` Rust crate with the base checks (key size, small facto
 batch GCD), compile it to `wasm32-unknown-unknown`, and load it in an Astro island only after an explicit
 user action. The Go CLI stays the reference implementation.
 
+The island (2026-12-24) has no UI framework: a small inline script, hashed into the CSP, starts a module
+Web Worker on the first focus or click. The worker holds the PEM and DER reader and the module, so a slow
+check does not freeze the page and can be stopped.
+
 ## Main risk: two implementations that drift
 
 Two codebases implementing the same cryptographic checks will diverge unnoticed.
