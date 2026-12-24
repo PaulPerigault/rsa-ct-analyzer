@@ -133,6 +133,12 @@ tasks:
     cmds:
       - npm run verify
 
+  web:e2e:
+    desc: 'Browser tests on the built site (needs web:build and `npx playwright install chromium`)'
+    dir: web
+    cmds:
+      - npm run test:e2e
+
   fuzz:
     desc: Run each parser fuzz target for 30 seconds (the seeds also run in `task test`)
     cmds:

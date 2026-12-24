@@ -44,3 +44,5 @@ Thumbs.db
 /web/node_modules/
 /web/dist/
 /web/.astro/
+/web/test-results/
+/web/playwright-report/

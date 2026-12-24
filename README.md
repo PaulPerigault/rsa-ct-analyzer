@@ -194,6 +194,7 @@ task docker:scan  # Trivy on the image
 task web:install  # packages of the site (needs Node 24)
 task web:build    # static site in web/dist
 task web:verify   # format, types, build and tests of the site
+task web:e2e      # browser tests on the built site (Playwright, Chromium)
 ```
 
 The static site that presents the tool is in [`web/`](web/); it is not deployed. The `web:*` tasks need Node and are not part of `task verify`. `web:build` and `web:verify` first run `wasm:build`, so they also need the Rust toolchain and `wasm-bindgen-cli`.

@@ -109,7 +109,10 @@ test('the worker and the .wasm are hashed files under _astro', () => {
 test('_headers sets nothing that blocks the worker', () => {
   const headers = read('dist', '_headers');
   const policies = [...headers.matchAll(/Content-Security-Policy:(.*)/gi)].map((m) => m[1].trim());
-  assert.deepEqual(policies, ["frame-ancestors 'none'"]);
+  assert.deepEqual(policies, [
+    "frame-ancestors 'none'",
+    "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'",
+  ]);
   assert.doesNotMatch(headers, /Cross-Origin-(Embedder|Resource)-Policy|^\s*Content-Type:/im);
 });
 
