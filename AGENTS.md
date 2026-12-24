@@ -54,8 +54,9 @@ from a form, complete from the start. Bodies of the planned issues are in `.gith
 - Branch `<type>/<issue>-<slug>`, pull request to `main` with `Closes #n`, green `ci`, squash merge. Never push to `main`, never
   force-push. Stage files by name.
 - Conventional Commits, lower-case subject of at most 72 characters, no tool signature.
-- Writing to GitHub (push, pull requests, issues, labels, tags, releases, settings) is the owner's: prepare the work locally and
-  give the commands. Reading with `gh` is fine. release-please opens a draft release PR, which the owner marks ready and merges
+- An agent may push branches, open pull requests, manage issues and merge a pull request once every check has finished and is
+  green, under the rules of the owner's harness. Releases, tags, settings and visibility stay the owner's, and so does any
+  `plan` or `apply`. Reading with `gh` is fine. release-please opens a draft release PR, which the owner marks ready and merges
   (ADR 0006).
 
 ## Guardrails
