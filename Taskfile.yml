@@ -120,13 +120,15 @@ tasks:
       - npm ci
 
   web:build:
-    desc: 'Build the static site into web/dist (needs Node 24; not part of verify)'
+    desc: 'Build the static site into web/dist (needs Node 24 and the wasm:build tools; not part of verify)'
+    deps: [wasm:build]
     dir: web
     cmds:
       - npm run build
 
   web:verify:
-    desc: 'Format check, type check, build and tests of web/ (needs Node 24; not part of verify)'
+    desc: 'Format check, type check, build and tests of web/ (needs Node 24 and the wasm:build tools; not part of verify)'
+    deps: [wasm:build]
     dir: web
     cmds:
       - npm run verify

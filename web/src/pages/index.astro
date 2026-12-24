@@ -1,5 +1,6 @@
 ---
 import Table from '@paulperigault/astro/Table.astro';
+import CheckKey from '../components/CheckKey.astro';
 import Base from '../layouts/Base.astro';
 import { checks } from '../lib/checks';
 import { loadSamples } from '../lib/samples';
@@ -69,6 +70,8 @@ const scan = `task build                                                   # bin
       rowHeader="name"
     />
   </section>
+
+  <CheckKey />
 
   <section aria-labelledby="batch-gcd">
     <h2 id="batch-gcd">How shared primes are found</h2>

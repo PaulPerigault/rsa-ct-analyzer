@@ -196,7 +196,14 @@ task web:build    # static site in web/dist
 task web:verify   # format, types, build and tests of the site
 ```
 
-The static site that presents the tool is in [`web/`](web/); it is not deployed. The `web:*` tasks need Node and are not part of `task verify`.
+The static site that presents the tool is in [`web/`](web/); it is not deployed. The `web:*` tasks need Node and are not part of `task verify`. `web:build` and `web:verify` first run `wasm:build`, so they also need the Rust toolchain and `wasm-bindgen-cli`.
+
+The home page can check pasted keys in the browser. It takes PEM `CERTIFICATE`, `PUBLIC KEY` and `RSA PUBLIC KEY` blocks and shows the findings on each key, shared primes included. Recovered primes are never shown. Nothing is uploaded: a Web Worker runs the Rust crate compiled to WebAssembly, and both are downloaded only when you use the form.
+
+- Limits: 1 MB of text, 8192 bits per modulus, 1000 distinct keys and 256 KiB of moduli in total.
+- `expired`, `weak-signature` and `duplicate-key` are not run. A certificate is only read for its key, it is not validated.
+- Private keys are refused and the field is emptied. Never paste one into a web page.
+- JavaScript is required for this form only. There is no file upload and no DER input.
 
 Dev tools (`golangci-lint`, `govulncheck`, `gitleaks`, `lefthook`, `task`) are Go `tool` directives in [`tools/go.mod`](tools/go.mod): versions and hashes are locked by `tools/go.sum`, nothing is downloaded unverified ([ADR 0003](docs/adr/0003-taskfile-and-lefthook.md)). Hooks: `pre-commit` (gitleaks on staged files, gofmt, lint), `commit-msg` (Conventional Commits), `pre-push` (`task verify`).
 

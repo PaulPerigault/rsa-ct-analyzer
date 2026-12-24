@@ -28,6 +28,57 @@ a {
   color: var(--pp-color-accent-text);
 }
 
+@media (scripting: none) {
+  .check-form {
+    display: none;
+  }
+}
+
+.check-actions {
+  display: flex;
+  gap: var(--pp-space-xs);
+}
+
+.check-status {
+  min-block-size: var(--pp-space-l);
+}
+
+/* The table is built by the script: the scoped styles of Table.astro do not reach it. */
+.check-table {
+  overflow-inline: auto;
+
+  &:focus-visible {
+    outline: var(--pp-size-focus-width) solid var(--pp-color-focus);
+    outline-offset: var(--pp-size-focus-offset);
+  }
+
+  & table {
+    border-collapse: collapse;
+    inline-size: 100%;
+    font-variant-numeric: tabular-nums;
+  }
+
+  & caption {
+    text-align: start;
+    font-weight: var(--pp-font-weight-semibold);
+    padding-block-end: var(--pp-space-2xs);
+  }
+
+  & th,
+  & td {
+    padding-block: var(--pp-space-3xs);
+    padding-inline: var(--pp-space-xs);
+    text-align: start;
+    vertical-align: baseline;
+    border-block-end: var(--pp-size-rule) solid var(--pp-color-line);
+  }
+
+  & ul {
+    margin: 0;
+    padding-inline-start: var(--pp-space-s);
+  }
+}
+
 pre {
   overflow-inline: auto;
   padding: var(--pp-space-s);

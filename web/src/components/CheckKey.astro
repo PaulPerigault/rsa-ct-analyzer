@@ -1,0 +1,149 @@
+---
+import Button from '@paulperigault/astro/Button.astro';
+import Textarea from '@paulperigault/astro/Textarea.astro';
+---
+
+<section aria-labelledby="check">
+  <h2 id="check">Check a key in your browser</h2>
+  <noscript>
+    <p>This check needs JavaScript. You can use the command line tool below instead.</p>
+  </noscript>
+  <form class="check-form" autocomplete="off" spellcheck="false">
+    <label for="check-input">PEM blocks</label>
+    <Textarea id="check-input" name="pem" rows={8} describedBy="check-help" />
+    <p id="check-help">
+      Paste one or more <code>CERTIFICATE</code>, <code>PUBLIC KEY</code> or
+      <code>RSA PUBLIC KEY</code> blocks, never a private key. Limits: 1 MB of text, 8192 bits per
+      modulus, 1000 distinct keys and 256 KiB of moduli in total. Your data stays in this browser. A
+      certificate is only read for its key, it is not validated.
+    </p>
+    <p>
+      The certificate checks (<code>expired</code>, <code>weak-signature</code>) and
+      <code>duplicate-key</code> are not run here.
+    </p>
+    <div class="check-actions">
+      <Button class="check-run">Check</Button>
+      <Button class="check-stop" tone="secondary" disabled>
+        Stop
+      </Button>
+    </div>
+    <p class="check-status" role="status"></p>
+    <div class="check-result"></div>
+  </form>
+</section>
+
+<script>
+  // This script is built without imports, so Astro inlines it and hashes it into the CSP.
+  // The worker and the .wasm are requested on the first focus or click.
+  import workerUrl from '../lib/worker.ts?worker&url';
+  import { PRIVATE_KEY_BLOCK, PRIVATE_KEY_MESSAGE } from '../lib/private-key';
+  import type { Result, Row } from '../lib/analyze';
+
+  const form = document.querySelector<HTMLFormElement>('.check-form')!;
+  const input = form.querySelector<HTMLTextAreaElement>('textarea')!;
+  const run = form.querySelector<HTMLButtonElement>('.check-run')!;
+  const stop = form.querySelector<HTMLButtonElement>('.check-stop')!;
+  const status = form.querySelector<HTMLElement>('.check-status')!;
+  const result = form.querySelector<HTMLElement>('.check-result')!;
+  let worker: Worker | undefined;
+
+  const element = (tag: string, text = '') => {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    return node;
+  };
+
+  function findingsCell(row: Row) {
+    const cell = element('td', row.findings.length ? '' : 'no finding');
+    if (row.findings.length) {
+      const list = element('ul');
+      for (const f of row.findings) {
+        const item = element('li');
+        item.append(
+          element('strong', `${f.id} (${f.severity})`),
+          `: ${f.title}. ${f.detail ?? ''}`,
+        );
+        list.append(item);
+      }
+      cell.append(list);
+    }
+    return cell;
+  }
+
+  function table(rows: Row[]) {
+    const region = element('div');
+    region.className = 'check-table';
+    region.tabIndex = 0;
+    region.setAttribute('role', 'region');
+    region.setAttribute('aria-label', 'Results for your keys');
+    const head = element('tr');
+    for (const label of ['Input', 'Size in bits', 'Findings']) {
+      const cell = element('th', label);
+      cell.setAttribute('scope', 'col');
+      head.append(cell);
+    }
+    const thead = element('thead');
+    thead.append(head);
+    const body = element('tbody');
+    for (const row of rows) {
+      const name = element('th', `${row.input}. ${row.type}`);
+      name.setAttribute('scope', 'row');
+      const line = element('tr');
+      line.append(name, element('td', String(row.bits)), findingsCell(row));
+      body.append(line);
+    }
+    const node = element('table');
+    node.append(element('caption', 'Results for your keys'), thead, body);
+    region.append(node);
+    return region;
+  }
+
+  function running(on: boolean) {
+    // A disabled button cannot keep the focus.
+    if (!on && document.activeElement === stop) run.focus();
+    stop.disabled = !on;
+    run.setAttribute('aria-disabled', String(on));
+  }
+
+  function end(message: string) {
+    worker?.terminate();
+    worker = undefined;
+    running(false);
+    status.textContent = message;
+  }
+
+  function start() {
+    if (worker) return worker;
+    const failed = 'The analysis could not load. Try again.';
+    worker = new Worker(workerUrl, { type: 'module' });
+    worker.onerror = () => end(failed);
+    worker.onmessage = ({ data }: MessageEvent<Result | { ok: false; fatal: true }>) => {
+      if ('fatal' in data) return end(failed);
+      running(false);
+      if (!data.ok) {
+        status.textContent = data.message;
+        return;
+      }
+      const count = data.rows.reduce((sum, row) => sum + row.findings.length, 0);
+      status.textContent = `Done. Inputs: ${data.rows.length}. Findings: ${count}.`;
+      result.replaceChildren(table(data.rows));
+    };
+    return worker;
+  }
+
+  form.addEventListener('focusin', () => start(), { once: true });
+  form.addEventListener('submit', (event) => event.preventDefault());
+  run.addEventListener('click', () => {
+    if (!stop.disabled) return;
+    result.replaceChildren();
+    if (PRIVATE_KEY_BLOCK.test(input.value)) {
+      input.value = '';
+      status.textContent = PRIVATE_KEY_MESSAGE;
+      return;
+    }
+    status.textContent = 'Checking...';
+    running(true);
+    start().postMessage(input.value);
+  });
+  stop.addEventListener('click', () => end('Stopped.'));
+</script>

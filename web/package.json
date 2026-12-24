@@ -9,13 +9,13 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "node scripts/require-wasm.mjs && astro build",
     "preview": "astro preview",
     "check": "astro check",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "node --test \"tests/*.test.mjs\"",
-    "verify": "npm run format:check && npm run check && npm run build && npm test"
+    "verify": "node scripts/require-wasm.mjs && npm run format:check && npm run check && npm run build && npm test"
   },
   "dependencies": {
     "@paulperigault/astro": "0.7.0",

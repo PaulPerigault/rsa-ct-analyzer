@@ -30,13 +30,43 @@ test('the build has the home page and the 404', () => {
 });
 
 for (const page of pages) {
-  test(`${page}: no script, no inline style, strict CSP, one h1, noindex`, () => {
+  test(`${page}: only the hashed inline loader, no inline style, strict CSP, one h1, noindex`, () => {
     const html = read(page);
-    assert.doesNotMatch(html, /<script/i);
-    assert.doesNotMatch(html, /\sstyle=/i);
-    assert.doesNotMatch(html, /unsafe-inline/);
     const csp = html.match(/http-equiv="content-security-policy" content="([^"]*)"/i)?.[1];
     assert.ok(csp, 'CSP meta');
+
+    const scripts = [...html.matchAll(/<script\b([^>]*)>(.*?)<\/script>/gs)];
+    assert.equal(html.match(/<script/gi)?.length ?? 0, scripts.length);
+    assert.equal(scripts.length, page.endsWith('index.html') ? 1 : 0);
+    for (const [, attributes, code] of scripts) {
+      assert.equal(attributes.trim(), 'type="module"');
+      assert.doesNotMatch(code, /\bimport\b(?!\.meta)/);
+      const hash = createHash('sha256').update(code).digest('base64');
+      assert.ok(csp.includes(`'sha256-${hash}'`), 'the loader has no hash');
+    }
+    // Nothing that the browser would fetch or run on load.
+    assert.doesNotMatch(html, /(src|href)="[^"]*\.(m?js|wasm)\b/i);
+    assert.doesNotMatch(html, /rel="(module)?preload"|rel="prefetch"/i);
+    assert.doesNotMatch(html, /\son[a-z]+=|javascript:/i);
+
+    assert.doesNotMatch(html.replaceAll("'wasm-unsafe-eval'", ''), /unsafe-(inline|eval)/);
+    const directive = (name) =>
+      csp
+        .split(';')
+        .map((part) => part.trim().split(/\s+/))
+        .filter(([first]) => first === name)
+        .map((part) => part.slice(1));
+    const [sources, ...others] = directive('script-src');
+    assert.equal(others.length, 0);
+    assert.deepEqual(
+      sources.filter((source) => !source.startsWith("'sha256-")),
+      ["'self'", "'wasm-unsafe-eval'"],
+    );
+    // The loader, and the 5 hydration scripts that Astro always lists (idle, load, media, only, visible).
+    assert.equal(sources.filter((source) => source.startsWith("'sha256-")).length, 1 + 5);
+    assert.deepEqual(directive('worker-src'), [["'self'"]]);
+
+    assert.doesNotMatch(html, /\sstyle=/i);
     assert.match(csp, /default-src 'none'/);
     assert.match(csp, /style-src [^;]*'sha256-/);
     for (const [, style] of html.matchAll(/<style[^>]*>(.*?)<\/style>/gs)) {
@@ -64,6 +94,24 @@ for (const page of pages) {
     }
   });
 }
+
+test('the worker and the .wasm are hashed files under _astro', () => {
+  const assets = readdirSync(join(root, 'dist', '_astro'));
+  const [wasm, ...moreWasm] = assets.filter((file) => file.endsWith('.wasm'));
+  const [worker, ...moreScripts] = assets.filter((file) => file.endsWith('.js'));
+  assert.deepEqual([moreWasm, moreScripts], [[], []]);
+  assert.match(wasm, /[.-][\w-]{8}\.wasm$/);
+  assert.match(worker, /^worker-[\w-]{8}\.js$/);
+  assert.ok(home.includes(`/_astro/${worker}`), 'the loader does not name the worker');
+  assert.ok(read('dist', '_astro', worker).includes(`/_astro/${wasm}`));
+});
+
+test('_headers sets nothing that blocks the worker', () => {
+  const headers = read('dist', '_headers');
+  const policies = [...headers.matchAll(/Content-Security-Policy:(.*)/gi)].map((m) => m[1].trim());
+  assert.deepEqual(policies, ["frame-ancestors 'none'"]);
+  assert.doesNotMatch(headers, /Cross-Origin-(Embedder|Resource)-Policy|^\s*Content-Type:/im);
+});
 
 test('inline code is separated from the words around it', () => {
   assert.doesNotMatch(home, /[\p{L},.]<code|<\/code>\p{L}/u);
