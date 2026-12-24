@@ -23,11 +23,9 @@ import (
 )
 
 // goOnly lists the findings about a certificate or a source, which the Rust
-// crate does not see, and what it does not build yet. A test requires any other
-// finding in the golden files.
+// crate does not see. A test requires any other finding in the golden files.
 var goOnly = []string{
 	analyze.IDWeakSignature, analyze.IDExpired, analyze.IDPrivateKeyFile, analyze.IDDuplicateKey,
-	analyze.IDSharedFactor, // the crate only returns the batch GCD values so far
 }
 
 // golden is the expected result for one key. Hexadecimal keeps big numbers
@@ -37,6 +35,19 @@ type golden struct {
 	Modulus  string            `json:"modulus"`
 	Exponent int               `json:"exponent"`
 	Findings []analyze.Finding `json:"findings"`
+}
+
+// sharedGolden is one set of keys, each with its shared-prime finding or null.
+type sharedGolden struct {
+	Name string      `json:"name"`
+	Keys []sharedKey `json:"keys"`
+}
+
+type sharedKey struct {
+	Name        string           `json:"name"`
+	Modulus     string           `json:"modulus"`
+	Fingerprint string           `json:"fingerprint"`
+	Finding     *analyze.Finding `json:"finding"`
 }
 
 type batchGolden struct {
@@ -65,7 +76,7 @@ func main() {
 // build returns every golden file by name.
 func build(data string) (map[string][]byte, error) {
 	files := map[string][]byte{}
-	var moduli []*big.Int
+	var distinct []*keys.Key
 	for _, sample := range samples(data) {
 		res := keys.Load([]string{sample}, nil)
 		if len(res.Errors) > 0 {
@@ -75,8 +86,8 @@ func build(data string) (map[string][]byte, error) {
 			continue // not an RSA key
 		}
 		k := res.Keys[0]
-		if !slices.ContainsFunc(moduli, func(n *big.Int) bool { return n.Cmp(k.N) == 0 }) {
-			moduli = append(moduli, k.N)
+		if !slices.ContainsFunc(distinct, func(o *keys.Key) bool { return o.N.Cmp(k.N) == 0 }) {
+			distinct = append(distinct, k)
 		}
 		name := strings.ReplaceAll(filepath.Base(sample), ".", "-")
 		g, err := analyse(name, k.N, k.E)
@@ -91,7 +102,10 @@ func build(data string) (map[string][]byte, error) {
 	if files["numbers.json"], err = numbers(); err != nil {
 		return nil, err
 	}
-	files["batch-gcd.json"], err = batch(moduli)
+	if files["shared-prime.json"], err = shared(distinct); err != nil {
+		return nil, err
+	}
+	files["batch-gcd.json"], err = batch(distinct)
 	return files, err
 }
 
@@ -162,7 +176,61 @@ func numbers() ([]byte, error) {
 	return encode(out)
 }
 
-func batch(moduli []*big.Int) ([]byte, error) {
+// shared covers all the samples, and a triangle where each key reuses both of
+// its primes, so the batch GCD alone gives no proper factor.
+func shared(samples []*keys.Key) ([]byte, error) {
+	p, q, r := powerOfTwo(127, -1), powerOfTwo(521, -1), powerOfTwo(607, -1)
+	product := func(name string, a, b *big.Int) *keys.Key {
+		return &keys.Key{N: new(big.Int).Mul(a, b), E: 65537, Source: name}
+	}
+	sets := []struct {
+		name string
+		keys []*keys.Key
+	}{
+		{"samples", samples},
+		{"triangle", []*keys.Key{product("pq", p, q), product("pr", p, r), product("qr", q, r)}},
+	}
+	var out []sharedGolden
+	for _, set := range sets {
+		found, err := sharedFindings(set.keys)
+		if err != nil {
+			return nil, err
+		}
+		g := sharedGolden{Name: set.name}
+		for _, k := range set.keys {
+			fp := k.Fingerprint()
+			g.Keys = append(g.Keys, sharedKey{filepath.Base(k.Source), k.N.Text(16), fp, found[fp]})
+		}
+		out = append(out, g)
+	}
+	return encode(out)
+}
+
+// sharedFindings runs the public entry point on the whole set and returns the
+// shared-prime findings by fingerprint.
+func sharedFindings(set []*keys.Key) (map[string]*analyze.Finding, error) {
+	opt := analyze.Defaults()
+	opt.RevealFactors = true
+	rep, err := analyze.Analyze(context.Background(), set, 0, opt)
+	if err != nil {
+		return nil, err
+	}
+	found := map[string]*analyze.Finding{}
+	for _, k := range rep.Keys {
+		for _, f := range k.Findings {
+			if f.ID == analyze.IDSharedFactor {
+				found[k.Fingerprint] = &f
+			}
+		}
+	}
+	return found, nil
+}
+
+func batch(distinct []*keys.Key) ([]byte, error) {
+	moduli := make([]*big.Int, len(distinct))
+	for i, k := range distinct {
+		moduli[i] = k.N
+	}
 	gcds, err := batchgcd.Compute(context.Background(), moduli)
 	if err != nil {
 		return nil, err

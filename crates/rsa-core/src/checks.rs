@@ -130,21 +130,30 @@ fn factoring_finding(n: &BigUint, opt: &Options) -> Option<Finding> {
 
 /// `p` is a non-zero factor of `n`. The factors are only published on request.
 fn factored(id: &'static str, title: String, n: &BigUint, p: &BigUint, opt: &Options) -> Finding {
+    Finding {
+        id,
+        severity: Severity::Critical,
+        title,
+        detail: "The private key can be recovered from the public key alone.",
+        evidence: factor_evidence(n, p, opt.reveal_factors),
+    }
+}
+
+/// `p` is a non-zero factor of `n`.
+pub(crate) fn factor_evidence(
+    n: &BigUint,
+    p: &BigUint,
+    reveal: bool,
+) -> BTreeMap<&'static str, String> {
     let q = n / p;
     let (small, large) = if *p > q { (&q, p) } else { (p, &q) };
     let mut evidence = BTreeMap::from([
         ("factor_bits_small", small.bits().to_string()),
         ("factor_bits_large", large.bits().to_string()),
     ]);
-    if opt.reveal_factors {
+    if reveal {
         evidence.insert("p", format!("{small:x}"));
         evidence.insert("q", format!("{large:x}"));
     }
-    Finding {
-        id,
-        severity: Severity::Critical,
-        title,
-        detail: "The private key can be recovered from the public key alone.",
-        evidence,
-    }
+    evidence
 }
