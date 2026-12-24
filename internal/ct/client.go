@@ -10,7 +10,6 @@ import (
 	"io"
 	"net/http"
 	"net/url"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -23,7 +22,7 @@ const maxResponseBytes = 32 << 20
 type ClientConfig struct {
 	BaseURL   string        // e.g. https://oak.ct.letsencrypt.org/2026h2
 	Timeout   time.Duration // per HTTP request
-	RateLimit float64       // requests per second, 0 = unlimited
+	RateLimit float64       // ceiling in requests per second, 0 = unlimited
 	Retries   int           // retries on 429 / 5xx / network errors
 	Backoff   time.Duration // first retry delay, doubled each time
 	UserAgent string
@@ -36,8 +35,9 @@ type Client struct {
 	base string
 	http *http.Client
 
-	mu   sync.Mutex
-	last time.Time
+	mu       sync.Mutex
+	last     time.Time
+	interval time.Duration // current delay between requests
 }
 
 // NewClient validates cfg and returns a ready client.
@@ -56,7 +56,9 @@ func NewClient(cfg ClientConfig) (*Client, error) {
 	if hc == nil {
 		hc = &http.Client{Timeout: cfg.Timeout}
 	}
-	return &Client{cfg: cfg, base: strings.TrimRight(cfg.BaseURL, "/"), http: hc}, nil
+	c := &Client{cfg: cfg, base: strings.TrimRight(cfg.BaseURL, "/"), http: hc}
+	c.interval = c.baseInterval()
+	return c, nil
 }
 
 // STH is the Signed Tree Head (signature not verified: the tool audits keys,
@@ -126,27 +128,6 @@ func (c *Client) getJSON(ctx context.Context, path string, out any) error {
 	return err
 }
 
-// throttle spaces requests to honour RateLimit.
-func (c *Client) throttle(ctx context.Context) error {
-	if c.cfg.RateLimit <= 0 {
-		return ctx.Err()
-	}
-	interval := time.Duration(float64(time.Second) / c.cfg.RateLimit)
-	c.mu.Lock()
-	next := c.last.Add(interval)
-	if now := time.Now(); next.Before(now) {
-		next = now
-	}
-	c.last = next
-	c.mu.Unlock()
-	select {
-	case <-time.After(time.Until(next)):
-		return nil
-	case <-ctx.Done():
-		return ctx.Err()
-	}
-}
-
 func (c *Client) getOnce(ctx context.Context, path string, out any) error {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.base+path, nil)
 	if err != nil {
@@ -163,12 +144,12 @@ func (c *Client) getOnce(ctx context.Context, path string, out any) error {
 		return &errRetryable{err: err}
 	}
 	defer func() { _ = resp.Body.Close() }()
+	c.adapt(resp.StatusCode, resp.Header)
 
 	if resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode >= 500 {
-		secs, _ := strconv.Atoi(resp.Header.Get("Retry-After"))
 		return &errRetryable{
 			err:   fmt.Errorf("log answered HTTP %d", resp.StatusCode),
-			after: time.Duration(secs) * time.Second,
+			after: retryAfter(resp.Header),
 		}
 	}
 	if resp.StatusCode != http.StatusOK {

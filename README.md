@@ -138,6 +138,23 @@ export RSA_CT_LOG_URL=https://ct.googleapis.com/logs/us1/argon2026h2    # or the
 
 `crawl` reads the latest `--count` entries (or from `--start`), keeps RSA certificates, counts the rest, and handles precertificates, short pages, `429` and `5xx` (retries with backoff, honours `Retry-After`). Every length field of a log entry is checked and its size bounded. Keep the rate low on public logs.
 
+`--rate-limit` is a ceiling. A `429` or a `Retry-After` doubles the delay between requests (at least 100 ms); each successful request then shortens it by 10%, never below the ceiling. With `--rate-limit 0`, the delay goes back to zero once it is under 10 ms.
+
+#### Bounded run on a real log
+
+10000 entries of `argon2026h2`, resumable:
+
+```bash
+./bin/rsa-ct-analyzer crawl --log-url https://ct.googleapis.com/logs/us1/argon2026h2 \
+  --start 1000000 --count 10000 --batch-size 32 --rate-limit 2 \
+  --resume crawl.checkpoint -o crawled.pem
+./bin/rsa-ct-analyzer scan crawled.pem
+```
+
+Expected duration of the crawl: at least 2.5 minutes (313 requests of 32 entries at 2 per second). This is computed, not measured: slow answers, `429`s or shorter pages make it longer.
+
+If the crawl stops (Ctrl-C, network error, retries exhausted), run the same command again. The checkpoint holds the next index, the end of the range, the output size and its SHA-256: the range stays the one of the first run (`--start` and `--count` are ignored), and anything written after the last checkpoint is cut before appending, so no entry is written twice. `--resume` needs `-o` with a file, and refuses a checkpoint made for another log or output, or an output whose saved part was changed. If the log reports a tree smaller than the end of the range, the command reads what it can and exits with an error: run it again. To start over, delete both files.
+
 Configuration comes from flags, then from `RSA_CT_LOG_URL`, `RSA_CT_RATE_LIMIT`, `RSA_CT_TIMEOUT` and `RSA_CT_MOCK_ADDR` (see [`.env.example`](.env.example)).
 
 ### As a library
@@ -208,7 +225,7 @@ Planned work is tracked in milestones, with the issues written in [`.github/back
 
 - Batch GCD finds primes shared **between the keys you give it**. It cannot prove a key is safe, only that it is not trivially broken.
 - Fermat's method is bounded (`--fermat-rounds`): it catches close primes, not every structured weakness. ROCA and other fingerprint-based checks are not implemented.
-- `crawl` does not verify signed tree heads or SCTs: it audits keys, not the log. It has no checkpoint yet: an interrupted crawl restarts (v0.3.0).
+- `crawl` does not verify signed tree heads or SCTs: it audits keys, not the log. A checkpoint is only kept with `--resume`.
 - `math/big` is slower than GMP and memory grows with the number of moduli (the product tree holds roughly the size of all moduli). No benchmark is published yet; do not assume millions of keys fit on a laptop.
 - The CT fixtures are four entries of one log, recorded on 2026-11-12: they cover the parser, not the variety of real logs.
 
