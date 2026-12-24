@@ -1,7 +1,7 @@
 // Package batchgcd implements Bernstein's batch GCD algorithm (product tree,
 // remainder tree) on top of math/big. It finds RSA moduli that share a prime
-// factor with at least one other modulus of the set in quasi-linear time,
-// instead of the O(n²) pairwise approach.
+// factor with at least one other modulus of the set without comparing every pair, unlike
+// the O(n²) pairwise approach.
 //
 // Reference: D. J. Bernstein, "How to find smooth parts of integers" (2004);
 // Heninger, Durumeric, Wustrow, Halderman, "Mining your Ps and Qs" (USENIX
