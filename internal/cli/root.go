@@ -1,4 +1,4 @@
-// Package cli wires the command line: scan, crawl, mock-log, version.
+// Package cli wires the command line: scan, crawl, mock-log, schema, version.
 package cli
 
 import (
@@ -54,7 +54,7 @@ trivially factorable keys, duplicated keys, and primes shared between keys
 	root.SetOut(streams.Out)
 	root.SetErr(streams.Err)
 	root.SetVersionTemplate("rsa-ct-analyzer {{.Version}}\n")
-	root.AddCommand(newScanCmd(streams), newCrawlCmd(streams), newMockLogCmd(streams))
+	root.AddCommand(newScanCmd(streams), newCrawlCmd(streams), newMockLogCmd(streams), newSchemaCmd())
 	return root
 }
 

@@ -102,6 +102,7 @@ docker compose up --build --abort-on-container-exit --exit-code-from scan
 rsa-ct-analyzer scan [path|-]...    audit local certificates and keys
 rsa-ct-analyzer crawl               download RSA certificates from a CT log
 rsa-ct-analyzer mock-log path...    serve local certificates as a simulated CT log
+rsa-ct-analyzer schema              print the JSON Schema of the JSON report
 rsa-ct-analyzer --version
 ```
 
@@ -128,6 +129,15 @@ medium    weak-signature   f8282a148fd1  2048  testdata/certs/weak-sha1-signatur
 Useful flags (`--help` lists all): `-f table|json`, `-o file`, `--min-severity`, `--min-bits 2048`, `--fermat-rounds 10000` (0 disables), `--no-batch-gcd`, `--reveal-factors`, `--workers`.
 
 Exit status: `0` clean, `1` error, `2` a finding reached `--fail-on` (`low`, `medium`, `high`, `critical`; default `none`).
+
+#### JSON report compatibility
+
+The JSON report (`scan -f json`) carries `schema_version`, currently `1`. `rsa-ct-analyzer schema` prints its JSON Schema (draft 2020-12), the file [`internal/report/schema.json`](internal/report/schema.json).
+
+- A **breaking change** bumps `schema_version`: removing or renaming a field, changing its type or meaning, making a required field optional, renaming or removing a finding ID, adding, renaming or removing a severity or a source kind.
+- A new field or a new finding ID keeps the version. Ignore fields and IDs you do not know.
+- The schema refuses unknown fields and IDs, so validate a report with the schema printed by the binary that wrote it, not with an older copy.
+- `keys` and a key's `findings` can be `null` when there is nothing to list.
 
 Crawl a log, then scan what came back:
 
@@ -192,10 +202,10 @@ Contributing: [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_C
 ```text
 cmd/rsa-ct-analyzer/    main: signal handling, exit codes
 internal/
-  cli/                  cobra commands: scan, crawl, mock-log
+  cli/                  cobra commands: scan, crawl, mock-log, schema
   keys/                 load RSA keys from PEM/DER, files, directories, stdin
   analyze/              checks, findings, report model, worker pool
-  report/               table (text/tabwriter) and JSON rendering
+  report/               table (text/tabwriter) and JSON rendering, JSON Schema
   ct/                   RFC 6962 client (rate limit, retries) and crawler
   ct/mocklog/           simulated CT log for tests and demos
   version/              build information (ldflags)

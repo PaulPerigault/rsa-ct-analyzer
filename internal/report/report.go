@@ -36,7 +36,7 @@ func Write(w io.Writer, rep *analyze.Report, f Format, minSeverity analyze.Sever
 	if f == JSON {
 		enc := json.NewEncoder(w)
 		enc.SetIndent("", "  ")
-		return enc.Encode(filtered)
+		return enc.Encode(document{SchemaVersion, filtered})
 	}
 	return writeTable(w, filtered)
 }
