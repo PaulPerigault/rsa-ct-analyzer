@@ -29,7 +29,7 @@
     "@playwright/test": "1.66.1",
     "prettier": "3.10.3",
     "prettier-plugin-astro": "1.1.2",
-    "typescript": "5.9.3"
+    "typescript": "7.0.2"
   },
   "overrides": {
     "css-select": "7.0.0",
