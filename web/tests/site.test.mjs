@@ -93,6 +93,10 @@ test('every sample of testdata/golden is in the table with its findings', () => 
 test('the findings table is the one of the README', () => {
   const readme = [...read('..', 'README.md').matchAll(/^\| (.+) \| `([a-z-]+)` \| (.+?) \|\r?$/gm)];
   assert.ok(readme.length > 0);
+  assert.equal(
+    [...home.matchAll(/<table.*?<\/table>/gs)][0][0].match(/<tr/g).length,
+    readme.length + 1,
+  );
   for (const [, check, id, severity] of readme) {
     assert.deepEqual(
       rows.find((row) => row[1] === id),
