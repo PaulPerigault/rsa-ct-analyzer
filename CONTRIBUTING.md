@@ -12,7 +12,7 @@ go tool -modfile=tools/go.mod task setup    # pinned Task, no global install; mo
 go tool -modfile=tools/go.mod task verify   # everything CI runs
 ```
 
-Go 1.27 or newer. On Windows, Git for Windows provides the POSIX tools some targets use.
+Go 1.27 or newer. [rustup](https://rustup.rs) for `crates/`: `rust-toolchain.toml` pins the version. On Windows, Git for Windows provides the POSIX tools some targets use.
 
 ## Workflow
 

@@ -1,0 +1,15 @@
+# Rust side of the web playground (ADR 0004). The Go code stays the reference implementation.
+[workspace]
+resolver = "3"
+members = ["crates/rsa-core"]
+
+[workspace.package]
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.99"
+license = "MIT"
+repository = "https://github.com/PaulPerigault/rsa-ct-analyzer"
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "forbid"

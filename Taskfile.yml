@@ -71,6 +71,7 @@ tasks:
       - task: fmt:check
       - task: lint
       - task: test
+      - task: rust:check
       - task: check:docs
       - task: data:check
       - task: skills:verify
@@ -80,6 +81,23 @@ tasks:
     desc: Unit and integration tests with the race detector
     cmds:
       - go test -race -count=1 -cover ./...
+
+  rust:check:
+    desc: 'Rust crates: format, clippy, tests, and a build for wasm32 (toolchain pinned by rust-toolchain.toml)'
+    vars:
+      # A cargo installed without rustup ignores rust-toolchain.toml: the pinned one goes first in PATH.
+      RUST_BIN: {sh: dirname "$(rustup which cargo)"}
+    cmds:
+      - PATH="{{.RUST_BIN}}:$PATH" cargo fmt --all --check
+      - PATH="{{.RUST_BIN}}:$PATH" cargo clippy --workspace --all-targets --locked -- -D warnings
+      - PATH="{{.RUST_BIN}}:$PATH" cargo test --workspace --locked
+      - PATH="{{.RUST_BIN}}:$PATH" cargo build --workspace --locked --target wasm32-unknown-unknown
+
+  rust:audit:
+    desc: cargo-audit and cargo-deny on Cargo.lock (needs both tools; run by CI)
+    cmds:
+      - cargo audit
+      - cargo deny check
 
   fuzz:
     desc: Run each parser fuzz target for 30 seconds (the seeds also run in `task test`)

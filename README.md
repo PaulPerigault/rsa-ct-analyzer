@@ -72,7 +72,7 @@ graph TD
 
 ## Quick Start
 
-Prerequisites: Go 1.27+ and [Task](https://taskfile.dev) (`go install github.com/go-task/task/v3/cmd/task@latest`, or run the pinned copy with `go tool -modfile=tools/go.mod task`). Docker is optional.
+Prerequisites: Go 1.27+ and [Task](https://taskfile.dev) (`go install github.com/go-task/task/v3/cmd/task@latest`, or run the pinned copy with `go tool -modfile=tools/go.mod task`). [rustup](https://rustup.rs) for the Rust crate (`rust-toolchain.toml` pins the version). Docker is optional.
 
 ```bash
 git clone https://github.com/PaulPerigault/rsa-ct-analyzer.git
@@ -210,6 +210,7 @@ internal/
   ct/mocklog/           simulated CT log for tests and demos
   version/              build information (ldflags)
 pkg/batchgcd/           reusable batch GCD on math/big
+crates/rsa-core/       the same modulus checks and batch GCD in Rust, for the web playground
 dev/                    gen-testdata, readme-gen, checkdocs, commitlint
 tools/                  go.mod with the pinned dev tools (tool directives)
 testdata/               generated certificates and keys; ct/ holds recorded RFC 6962 responses
@@ -222,14 +223,14 @@ Dockerfile              multi-stage, distroless, non-root
 ## Related
 
 - [paulperigault.fr](https://paulperigault.fr): the author's portfolio. A project page links here, and the playground of the next milestone will be deployed with the same method as the portfolio (Cloudflare Pages, OpenTofu).
-- [PaulPerigault/design-system](https://github.com/PaulPerigault/design-system): the `@paulperigault/*` packages. The web playground consumes its tokens and CSS; its Rust/WebAssembly packages are the model for the planned `crates/rsa-core`.
+- [PaulPerigault/design-system](https://github.com/PaulPerigault/design-system): the `@paulperigault/*` packages. The web playground consumes its tokens and CSS; its Rust/WebAssembly packages are the model for `crates/rsa-core`.
 
 ## Roadmap
 
 Planned work is tracked in milestones, with the issues written in [`.github/backlog/`](.github/backlog/):
 
 - **v0.1.0 Initial public release**: this repository as it is.
-- **v0.2.0 Web playground (Rust/WASM + Astro)**: in-browser analysis, conformance tests between the Go and Rust implementations on golden files ([ADR 0004](docs/adr/0004-rust-wasm-playground.md), proposed).
+- **v0.2.0 Web playground (Rust/WASM + Astro)**: in-browser analysis, conformance tests between the Go and Rust implementations on golden files ([ADR 0004](docs/adr/0004-rust-wasm-playground.md), accepted).
 - **v0.3.0 Real CT logs & hardening**: resumable crawl of a real log, versioned JSON Schema, benchmarks ([docs/perf.md](docs/perf.md)).
 
 ## Limits
