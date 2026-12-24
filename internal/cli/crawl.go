@@ -95,5 +95,5 @@ func runCrawl(cmd *cobra.Command, streams IO, f crawlFlags) (err error) {
 	fmt.Fprintf(streams.Err,
 		"crawl: tree size %d, read %d from index %d: %d RSA kept, %d non-RSA, %d unparseable\n",
 		stats.TreeSize, stats.Fetched, stats.Start, stats.RSA, stats.NonRSA, stats.ParseErrors)
-	return nil
+	return sess.incomplete()
 }

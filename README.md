@@ -138,7 +138,7 @@ export RSA_CT_LOG_URL=https://ct.googleapis.com/logs/us1/argon2026h2    # or the
 
 `crawl` reads the latest `--count` entries (or from `--start`), keeps RSA certificates, counts the rest, and handles precertificates, short pages, `429` and `5xx` (retries with backoff, honours `Retry-After`). Every length field of a log entry is checked and its size bounded. Keep the rate low on public logs.
 
-`--rate-limit` is a ceiling. A `429` or a `Retry-After` doubles the delay between requests (at least 100 ms); each successful request then shortens it by 10%, never below the ceiling.
+`--rate-limit` is a ceiling. A `429` or a `Retry-After` doubles the delay between requests (at least 100 ms); each successful request then shortens it by 10%, never below the ceiling. With `--rate-limit 0`, the delay goes back to zero once it is under 10 ms.
 
 #### Bounded run on a real log
 
@@ -153,7 +153,7 @@ export RSA_CT_LOG_URL=https://ct.googleapis.com/logs/us1/argon2026h2    # or the
 
 Expected duration of the crawl: at least 2.5 minutes (313 requests of 32 entries at 2 per second). This is computed, not measured: slow answers, `429`s or shorter pages make it longer.
 
-If the crawl stops (Ctrl-C, network error, retries exhausted), run the same command again. The checkpoint holds the next index, the end of the range and the output size: the range stays the one of the first run (`--start` and `--count` are ignored), and anything written after the last checkpoint is cut before appending, so no entry is written twice. `--resume` needs `-o` with a file, and refuses a checkpoint made for another log or output. To start over, delete both files.
+If the crawl stops (Ctrl-C, network error, retries exhausted), run the same command again. The checkpoint holds the next index, the end of the range, the output size and its SHA-256: the range stays the one of the first run (`--start` and `--count` are ignored), and anything written after the last checkpoint is cut before appending, so no entry is written twice. `--resume` needs `-o` with a file, and refuses a checkpoint made for another log or output, or an output whose saved part was changed. If the log reports a tree smaller than the end of the range, the command reads what it can and exits with an error: run it again. To start over, delete both files.
 
 Configuration comes from flags, then from `RSA_CT_LOG_URL`, `RSA_CT_RATE_LIMIT`, `RSA_CT_TIMEOUT` and `RSA_CT_MOCK_ADDR` (see [`.env.example`](.env.example)).
 

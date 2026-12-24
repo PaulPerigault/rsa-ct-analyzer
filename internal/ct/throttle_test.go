@@ -50,6 +50,18 @@ func TestAdaptLowersAndRecoversWithinCeiling(t *testing.T) {
 	}
 }
 
+func TestAdaptUnlimitedRecoversGradually(t *testing.T) {
+	c, err := NewClient(ClientConfig{BaseURL: "http://log.invalid"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.adapt(http.StatusTooManyRequests, http.Header{})
+	c.adapt(http.StatusOK, http.Header{})
+	if c.interval == 0 || c.interval >= minSlowInterval {
+		t.Errorf("interval %s after one success, want between 0 and %s", c.interval, minSlowInterval)
+	}
+}
+
 func TestAdaptIsBounded(t *testing.T) {
 	c, err := NewClient(ClientConfig{BaseURL: "http://log.invalid", RateLimit: 5})
 	if err != nil {

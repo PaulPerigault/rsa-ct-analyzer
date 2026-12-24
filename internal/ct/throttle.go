@@ -12,6 +12,8 @@ const (
 	slowdownFactor = 2
 	// minSlowInterval is the smallest delay applied once the log asked to slow down.
 	minSlowInterval = 100 * time.Millisecond
+	// minRecoveryInterval is the delay under which an unlimited client stops waiting.
+	minRecoveryInterval = 10 * time.Millisecond
 	// maxSlowInterval bounds the delay, unless the rate ceiling is already slower.
 	maxSlowInterval = time.Minute
 	// recoveryPercent is the share of the delay kept after each successful request.
@@ -38,7 +40,7 @@ func (c *Client) adapt(status int, h http.Header) {
 		c.interval = min(slower, max(maxSlowInterval, base*slowdownFactor))
 	case status == http.StatusOK:
 		c.interval = max(c.interval*recoveryPercent/100, base)
-		if base == 0 && c.interval < minSlowInterval {
+		if base == 0 && c.interval < minRecoveryInterval {
 			c.interval = 0
 		}
 	}

@@ -15,8 +15,9 @@ import (
 )
 
 // flakyReplay serves the entries recorded in testdata/ct by index. While broken
-// is true, get-entries calls above index 0 answer HTTP 500.
-func flakyReplay(t *testing.T, broken *atomic.Bool) *httptest.Server {
+// is true, get-entries calls above index 0 answer HTTP 500. A non-zero value in
+// lag replaces the recorded tree size.
+func flakyReplay(t *testing.T, broken *atomic.Bool, lag ...*atomic.Int64) *httptest.Server {
 	t.Helper()
 	read := func(name string) []byte {
 		data, err := os.ReadFile(filepath.Join("..", "..", "testdata", "ct", name))
@@ -33,7 +34,13 @@ func flakyReplay(t *testing.T, broken *atomic.Bool) *httptest.Server {
 		t.Fatal(err)
 	}
 	mux := http.NewServeMux()
-	mux.HandleFunc("/ct/v1/get-sth", func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write(sth) })
+	mux.HandleFunc("/ct/v1/get-sth", func(w http.ResponseWriter, _ *http.Request) {
+		if len(lag) > 0 && lag[0].Load() > 0 {
+			_ = json.NewEncoder(w).Encode(map[string]any{"tree_size": lag[0].Load()})
+			return
+		}
+		_, _ = w.Write(sth)
+	})
 	mux.HandleFunc("/ct/v1/get-entries", func(w http.ResponseWriter, r *http.Request) {
 		start, _ := strconv.Atoi(r.URL.Query().Get("start"))
 		end, _ := strconv.Atoi(r.URL.Query().Get("end"))
@@ -99,6 +106,33 @@ func TestCrawlResumeAfterFailure(t *testing.T) {
 	}
 }
 
+func TestCrawlResumeLaggingTreeIsIncomplete(t *testing.T) {
+	var broken atomic.Bool
+	var lag atomic.Int64
+	srv := flakyReplay(t, &broken, &lag)
+	dir := t.TempDir()
+	want, out, ckpt := filepath.Join(dir, "want.pem"), filepath.Join(dir, "out.pem"), filepath.Join(dir, "ckpt.json")
+
+	if _, stderr, code := execute(t, "", crawlArgs(srv.URL, want)...); code != cli.ExitOK {
+		t.Fatalf("reference crawl: %s", stderr)
+	}
+	broken.Store(true)
+	execute(t, "", crawlArgs(srv.URL, out, "--resume", ckpt)...)
+	broken.Store(false)
+	lag.Store(3)
+	_, stderr, code := execute(t, "", crawlArgs(srv.URL, out, "--resume", ckpt)...)
+	if code != cli.ExitError || !strings.Contains(stderr, "crawl incomplete: next index 3, end 4") {
+		t.Fatalf("lagging tree: code %d, stderr:\n%s", code, stderr)
+	}
+	lag.Store(0)
+	if _, stderr, code := execute(t, "", crawlArgs(srv.URL, out, "--resume", ckpt)...); code != cli.ExitOK {
+		t.Fatalf("caught up: %s", stderr)
+	}
+	if readFile(t, out) != readFile(t, want) {
+		t.Error("output differs from an uninterrupted crawl")
+	}
+}
+
 func TestCrawlResumeRefusals(t *testing.T) {
 	var broken atomic.Bool
 	srv := flakyReplay(t, &broken)
@@ -131,6 +165,16 @@ func TestCrawlResumeRefusals(t *testing.T) {
 		if readFile(t, out) != before {
 			t.Fatalf("%s: the output was modified", name)
 		}
+	}
+	rewritten := strings.Repeat("x", len(before)+10)
+	if err := os.WriteFile(out, []byte(rewritten), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, code := execute(t, "", crawlArgs(srv.URL, out, "--resume", ckpt)...); code != cli.ExitError {
+		t.Error("a rewritten, longer output must be refused")
+	}
+	if readFile(t, out) != rewritten {
+		t.Error("a refused output must not be modified")
 	}
 	if err := os.Truncate(out, 10); err != nil {
 		t.Fatal(err)

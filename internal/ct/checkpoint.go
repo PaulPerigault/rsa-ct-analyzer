@@ -16,6 +16,8 @@ type Checkpoint struct {
 	End         int64  `json:"end_index"`  // exclusive
 	Output      string `json:"output"`
 	OutputBytes int64  `json:"output_bytes"` // output size matching Next
+	// OutputSHA256 is the hex digest of the first OutputBytes of the output.
+	OutputSHA256 string `json:"output_sha256"`
 }
 
 // LoadCheckpoint reads a checkpoint. A missing file returns nil and no error.
