@@ -9,9 +9,11 @@ use rsa_core::{DistinctKey, Options};
 use wasm_bindgen::prelude::{JsError, wasm_bindgen};
 
 /// Larger moduli would freeze the page.
-pub const MAX_MODULUS_BITS: u64 = 16_384;
+pub const MAX_MODULUS_BITS: u64 = 8_192;
 /// Largest set given to `shared_primes`.
 pub const MAX_KEYS: usize = 1_000;
+/// Largest total size of that set: the batch GCD is quadratic in it (see `docs/perf.md`).
+pub const MAX_SET_BYTES: usize = 256 * 1024;
 /// `Number.MAX_SAFE_INTEGER`: above it a JavaScript number is not exact.
 const MAX_SAFE_INTEGER: f64 = 9_007_199_254_740_991.0;
 
@@ -30,7 +32,7 @@ pub fn check_key(modulus: &[u8], exponent: f64, reveal_factors: bool) -> Result<
 /// Keys must be distinct: merge the copies of a modulus first.
 ///
 /// # Errors
-/// More than [`MAX_KEYS`] keys, a modulus that is zero or over [`MAX_MODULUS_BITS`], or
+/// More than [`MAX_KEYS`] keys or [`MAX_SET_BYTES`] bytes, a modulus that is zero or over [`MAX_MODULUS_BITS`], or
 /// `lengths` and `fingerprints` that do not match `moduli`.
 #[wasm_bindgen]
 pub fn shared_primes(
@@ -77,11 +79,13 @@ pub fn shared_primes_json(
 }
 
 fn parse_modulus(bytes: &[u8]) -> Result<BigUint, String> {
-    let n = BigUint::from_bytes_be(bytes);
-    if n.bits() > MAX_MODULUS_BITS {
+    // The size is checked before the conversion, which copies the input.
+    let start = bytes.iter().position(|&b| b != 0).unwrap_or(bytes.len());
+    let significant = &bytes[start..];
+    if significant.len() as u64 > MAX_MODULUS_BITS / 8 {
         return Err(format!("modulus is over {MAX_MODULUS_BITS} bits"));
     }
-    Ok(n)
+    Ok(BigUint::from_bytes_be(significant))
 }
 
 /// Cuts `moduli` according to `lengths`.
@@ -92,6 +96,9 @@ fn distinct_keys(
 ) -> Result<Vec<DistinctKey>, String> {
     if lengths.len() > MAX_KEYS {
         return Err(format!("more than {MAX_KEYS} keys"));
+    }
+    if moduli.len() > MAX_SET_BYTES {
+        return Err(format!("moduli are over {MAX_SET_BYTES} bytes in total"));
     }
     if lengths.len() != fingerprints.len() {
         return Err("lengths and fingerprints differ in number".to_string());

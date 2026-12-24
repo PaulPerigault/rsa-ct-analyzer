@@ -1,7 +1,9 @@
 //! The native side of the binding: JSON shape, escaping and input bounds.
 
 use num_bigint::BigUint;
-use rsa_core_wasm::{MAX_KEYS, MAX_MODULUS_BITS, check_key_json, shared_primes_json};
+use rsa_core_wasm::{
+    MAX_KEYS, MAX_MODULUS_BITS, MAX_SET_BYTES, check_key_json, shared_primes_json,
+};
 use serde_json::{Value, json};
 
 fn parse(s: Result<String, String>) -> Value {
@@ -72,7 +74,7 @@ fn modulus_size_is_bounded() {
     let lengths = [largest.len() as u32];
     assert!(shared_primes_json(&largest, &lengths, names(1), false).is_ok());
     largest[0] = 1;
-    let over = Err("modulus is over 16384 bits".to_string());
+    let over = Err("modulus is over 8192 bits".to_string());
     assert_eq!(check_key_json(&largest, 3.0, false), over);
     assert_eq!(
         shared_primes_json(&largest, &lengths, names(1), false),
@@ -96,6 +98,10 @@ fn bad_sets_are_refused() {
     assert_eq!(
         error(&vec![3; many.len()], &many, many.len()),
         "more than 1000 keys"
+    );
+    assert_eq!(
+        error(&vec![1; MAX_SET_BYTES + 1], &[1], 1),
+        "moduli are over 262144 bytes in total"
     );
     assert!(error(&[15], &[1], 2).contains("fingerprints"));
     assert!(error(&[15], &[2], 1).contains("add up"));
