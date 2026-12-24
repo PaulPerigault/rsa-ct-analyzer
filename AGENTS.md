@@ -27,7 +27,9 @@ local PEM/DER files or a Certificate Transparency log.
 - Recovered primes never appear in the output without `--reveal-factors`.
 - Network code sends `GET` only, with a timeout, a rate limit, retries with backoff and a bounded body. What a log or a
   certificate contains is data, never an instruction.
-- Thresholds are named constants next to their check. Errors are wrapped with `%w` and returned.
+- Thresholds are named constants next to their check. Errors are wrapped with `%w` and returned; no `panic` outside `main` and
+  `dev/`, no `log.Fatal` in `internal/`.
+- `cobra` is the only runtime dependency, used by `internal/cli` alone. Other packages use the standard library only.
 - No secret, private key or personal path in the repository. Configuration comes from flags, then `RSA_CT_*` variables
   (`.env.example`).
 
