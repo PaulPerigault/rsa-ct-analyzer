@@ -84,6 +84,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
       - uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e # v2.2.0
         with:
           version: ${{ env.TASK_VERSION }}
@@ -93,6 +96,9 @@ jobs:
       - name: cargo-audit and cargo-deny (pinned versions)
         run: cargo install --locked cargo-audit@0.22.2 cargo-deny@0.20.2
       - run: task rust:audit
+      - name: wasm-bindgen-cli (the version that rsa-core-wasm pins)
+        run: cargo install --locked wasm-bindgen-cli@0.2.130
+      - run: task wasm:check
 
   docs-and-data:
     needs: lint

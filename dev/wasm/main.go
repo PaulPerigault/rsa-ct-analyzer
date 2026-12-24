@@ -152,7 +152,9 @@ func (b *builder) build(ctx context.Context, targetDir, dir string) ([]byte, err
 		return nil, fmt.Errorf("cargo build: %w", err)
 	}
 	input := filepath.Join(targetDir, target, "release", libName+".wasm")
-	bindgen := command{name: "wasm-bindgen", args: []string{"--target", "web", "--out-dir", dir, input}}
+	bindgen := command{name: "wasm-bindgen", args: []string{
+		"--target", "web", "--remove-name-section", "--remove-producers-section", "--out-dir", dir, input,
+	}}
 	if _, err := b.run(ctx, bindgen); err != nil {
 		return nil, fmt.Errorf("wasm-bindgen: %w", err)
 	}

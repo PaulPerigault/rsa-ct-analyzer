@@ -38,7 +38,7 @@ Rust 1.99.1, wasm-bindgen 0.2.130, release profile of `Cargo.toml`, no `wasm-opt
 
 | Raw | gzip level 9 (Go `compress/gzip`) | Budget (gzip) |
 | --- | --- | --- |
-| 127 576 bytes | 48 960 bytes | 56 300 bytes |
+| 127 611 bytes | 48 967 bytes | 56 300 bytes |
 
 The budget is `maxGzipBytes` in `dev/wasm/main.go`, about 15 % above the measure. The JavaScript glue is not counted.
 

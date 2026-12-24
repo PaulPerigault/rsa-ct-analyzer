@@ -20,4 +20,5 @@ opt-level = "s"
 lto = true
 codegen-units = 1
 panic = "abort"
-strip = true
+# wasm-bindgen reads the custom sections, then drops them (`dev/wasm`).
+strip = "debuginfo"
