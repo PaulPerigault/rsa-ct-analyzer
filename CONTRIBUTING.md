@@ -31,7 +31,7 @@ Go 1.27 or newer. On Windows, Git for Windows provides the POSIX tools some targ
   the crawler is tested against `internal/ct/mocklog` and the recorded fixtures in `testdata/ct/`.
 - A new finding gets a stable ID in `internal/analyze`, a sample in `dev/gen-testdata` (then `task
   data:gen`) and a test asserting exactly that finding.
-- Limits from AGENTS.md hold: functions of 40 lines at most, `gocyclo` 15, 4 parameters, package direction
+- Limits hold: functions of 40 lines at most, `gocyclo` 15, 4 parameters, package direction
   enforced by `depguard`. Do not raise a limit to make a build pass.
 - Docs move with the code: `task check:docs` fails if a documented task, command, flag or path is gone, and
   `task docs:readme` regenerates the sample output of the README.

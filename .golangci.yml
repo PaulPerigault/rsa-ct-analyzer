@@ -56,7 +56,7 @@ linters:
         - G115 # integer conversions are bounded by the surrounding checks
     depguard:
       rules:
-        # Dependency direction, see the table in AGENTS.md. Tests are not restricted.
+        # Dependency direction. Tests are not restricted.
         batchgcd:
           list-mode: lax
           files: ["**/pkg/batchgcd/**", "!**/*_test.go"]
