@@ -2,6 +2,8 @@ import { defineConfig } from 'astro/config';
 
 export default defineConfig({
   output: 'static',
+  // The default ('jsx') drops the space of a line break before a tag.
+  compressHTML: true,
   build: { inlineStylesheets: 'always' },
   // Shiki writes inline styles, which the CSP blocks.
   markdown: { syntaxHighlight: false },

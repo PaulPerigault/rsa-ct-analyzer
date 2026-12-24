@@ -65,6 +65,11 @@ for (const page of pages) {
   });
 }
 
+test('inline code is separated from the words around it', () => {
+  assert.doesNotMatch(home, /[\p{L},.]<code|<\/code>\p{L}/u);
+  assert.match(home, /<code/);
+});
+
 test('every sample of testdata/golden is in the table with its findings', () => {
   const skipped = ['batch-gcd.json', 'numbers.json', 'shared-prime.json'];
   const samples = readdirSync(join(root, '..', 'testdata', 'golden'))

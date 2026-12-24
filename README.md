@@ -200,7 +200,7 @@ The static site that presents the tool is in [`web/`](web/); it is not deployed.
 
 Dev tools (`golangci-lint`, `govulncheck`, `gitleaks`, `lefthook`, `task`) are Go `tool` directives in [`tools/go.mod`](tools/go.mod): versions and hashes are locked by `tools/go.sum`, nothing is downloaded unverified ([ADR 0003](docs/adr/0003-taskfile-and-lefthook.md)). Hooks: `pre-commit` (gitleaks on staged files, gofmt, lint), `commit-msg` (Conventional Commits), `pre-push` (`task verify`).
 
-CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)): lint, tests with `-race` on Linux/macOS/Windows, docs and data checks, cross-platform build, offline end-to-end run, `govulncheck` and `gitleaks` on the full history, CodeQL, zizmor, image build with a non-root check and Trivy, and one aggregate `ci` job as the only required check. Actions are pinned by SHA. Releases are cut by release-please and built by [`release.yml`](.github/workflows/release.yml) with checksums and a provenance attestation, never from a workstation.
+CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)): lint, tests with `-race` on Linux/macOS/Windows, docs and data checks, the Rust crates, the site and its Lighthouse budgets, cross-platform build, offline end-to-end run, `govulncheck` and `gitleaks` on the full history, CodeQL, zizmor, image build with a non-root check and Trivy, and one aggregate `ci` job as the only required check. Actions are pinned by SHA. Releases are cut by release-please and built by [`release.yml`](.github/workflows/release.yml) with checksums and a provenance attestation, never from a workstation.
 
 Contributing: [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md). Vulnerabilities: [SECURITY.md](SECURITY.md).
 

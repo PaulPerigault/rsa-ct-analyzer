@@ -1,7 +1,7 @@
 {
   "ci": {
     "collect": {
-      "staticDistDir": "./dist",
+      "staticDistDir": "./web/dist",
       "url": ["http://localhost/"],
       "numberOfRuns": 2,
       "settings": { "preset": "desktop" }
