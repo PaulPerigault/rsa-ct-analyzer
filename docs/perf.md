@@ -26,7 +26,7 @@ measure tends to that figure. It stays far below comparing every pair, which giv
 | --- | --- | --- | --- |
 | 1 000 | 14.7 s | 18.6 GB | 105 065 503 |
 | 10 000 | 179 s | 186 GB | 1 050 367 176 |
-| 100 000 | not run | | |
+| 100 000 | not measured | | |
 
 Up to 10 000 keys the Fermat loop dominates and grows with the number of keys. At 100 000 keys, batch GCD alone takes 12 minutes
 and becomes a large part of the total.
@@ -37,8 +37,11 @@ Apple M1, 8 cores, 8 GB of memory, macOS, Go 1.27.5, 2026-12-24, one run per siz
 average between 8 and 20): read these times as an upper bound.
 
 ```bash
-go test -run '^$' -bench . -benchtime=1x -benchmem -timeout 60m ./pkg/batchgcd/ ./internal/analyze/
+go test -run '^$' -bench 'BatchGCD' -benchtime=1x -benchmem -timeout 60m ./pkg/batchgcd/
+go test -run '^$' -bench 'Scan/10{3,4}$' -benchtime=1x -benchmem -timeout 60m ./internal/analyze/
 ```
+
+The scan of 100 000 keys exists (`-bench 'Scan/100000$'`) but was not measured: at the rate above it needs more than 40 minutes.
 
 The moduli come from a fixed seed, so every machine measures the same numbers. The 100 000 cases take more than 10 minutes each:
 select a size with `-bench 'BatchGCD/10000$'`.

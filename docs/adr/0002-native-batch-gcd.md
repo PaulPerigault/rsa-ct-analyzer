@@ -21,8 +21,7 @@ keys whose two primes are both shared.
 - No native dependency, no subprocess, works on every platform the binary targets.
 - Correctness is checked against the O(n²) definition on random sets of odd and even sizes, and on known
   values, edge cases and cancellation.
-- `math/big` is slower than GMP. The benchmark issue (v0.3.0) will measure it and state the limits in the
-  README. If the numbers are not acceptable, the answer is an optimisation of this package, not a
+- `math/big` is slower than GMP. The times per size are in [perf.md](../perf.md). If the numbers are not acceptable, the answer is an optimisation of this package, not a
   subprocess.
 
 ## Alternatives rejected
