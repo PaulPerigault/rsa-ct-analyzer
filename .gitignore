@@ -38,3 +38,4 @@ Thumbs.db
 
 # Rust build output
 /target/
+/web/wasm/

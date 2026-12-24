@@ -187,6 +187,8 @@ task security     # govulncheck and gitleaks (tree and history)
 task build:all    # five platforms in dist/ with SHA256SUMS
 task data:gen     # regenerate testdata/ (deterministic; task data:check compares)
 task docs:readme  # regenerate the sample output above
+task wasm:build   # WebAssembly module in web/wasm, with a size budget (cargo install --locked wasm-bindgen-cli@0.2.130)
+task wasm:check   # two builds must give the same bytes
 task docker:build # distroless, non-root image
 task docker:scan  # Trivy on the image
 ```

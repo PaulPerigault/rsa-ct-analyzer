@@ -31,7 +31,18 @@ measure tends to that figure. It stays far below comparing every pair, which giv
 Up to 10 000 keys the Fermat loop dominates and grows with the number of keys. At 100 000 keys, batch GCD alone takes 12 minutes
 and becomes a large part of the total.
 
-## Conditions
+## WebAssembly module (`crates/rsa-core-wasm`)
+
+Size of `rsa_core_wasm_bg.wasm` after `wasm-bindgen`, measured on 2026-12-24 with `task wasm:build` (Apple M1, macOS,
+Rust 1.99.1, wasm-bindgen 0.2.130, release profile of `Cargo.toml`, no `wasm-opt`).
+
+| Raw | gzip level 9 (Go `compress/gzip`) | Budget (gzip) |
+| --- | --- | --- |
+| 127 576 bytes | 48 960 bytes | 56 300 bytes |
+
+The budget is `maxGzipBytes` in `dev/wasm/main.go`, about 15 % above the measure. The JavaScript glue is not counted.
+
+## Conditions of the Go measures
 
 Apple M1, 8 cores, 8 GB of memory, macOS, Go 1.27.5, 2026-12-24, one run per size. The machine was busy with other work (load
 average between 8 and 20): read these times as an upper bound.

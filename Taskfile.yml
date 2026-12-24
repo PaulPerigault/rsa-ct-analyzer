@@ -93,6 +93,20 @@ tasks:
       - PATH="{{.RUST_BIN}}:$PATH" cargo test --workspace --locked
       - PATH="{{.RUST_BIN}}:$PATH" cargo build --workspace --locked --target wasm32-unknown-unknown
 
+  wasm:build:
+    desc: 'Build the WebAssembly module into web/wasm and check its size budget (needs wasm-bindgen-cli)'
+    vars:
+      RUST_BIN: {sh: dirname "$(rustup which cargo)"}
+    cmds:
+      - PATH="{{.RUST_BIN}}:$PATH" go run ./dev/wasm
+
+  wasm:check:
+    desc: Same budget, and two builds in temporary directories must give the same bytes
+    vars:
+      RUST_BIN: {sh: dirname "$(rustup which cargo)"}
+    cmds:
+      - PATH="{{.RUST_BIN}}:$PATH" go run ./dev/wasm -check
+
   rust:audit:
     desc: cargo-audit and cargo-deny on Cargo.lock (needs both tools; run by CI)
     cmds:
@@ -216,4 +230,4 @@ tasks:
   clean:
     desc: Remove build output and generated reports
     cmds:
-      - rm -rf bin dist .tools coverage.* crawled*.pem report.json
+      - rm -rf bin dist web/wasm .tools coverage.* crawled*.pem report.json
