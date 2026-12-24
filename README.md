@@ -13,7 +13,7 @@ I maintain this alone. The rules of the repository are written once in [AGENTS.m
 
 Two RSA moduli that share one prime factor are both broken: `gcd(n1, n2)` returns the prime, and the private keys follow. This happens in the wild when a device generates keys with too little entropy at boot ([Heninger et al., *Mining your Ps and Qs*, USENIX Security 2012](https://factorable.net/)). Certificate Transparency logs publish most of the certificates issued on the web, so they are the natural corpus to look for it.
 
-Comparing every pair of moduli is O(n²). This tool uses Bernstein's **batch GCD** (product tree, then remainder tree), which is quasi-linear, and adds the cheap checks that catch the other classic key-generation failures.
+Comparing every pair of moduli is O(n²). This tool uses Bernstein's **batch GCD** (product tree, then remainder tree), which avoids the pairs ([measured times](docs/perf.md)), and adds the cheap checks that catch the other classic key-generation failures.
 
 Design choices:
 
@@ -230,14 +230,14 @@ Planned work is tracked in milestones, with the issues written in [`.github/back
 
 - **v0.1.0 Initial public release**: this repository as it is.
 - **v0.2.0 Web playground (Rust/WASM + Astro)**: in-browser analysis, conformance tests between the Go and Rust implementations on golden files ([ADR 0004](docs/adr/0004-rust-wasm-playground.md), proposed).
-- **v0.3.0 Real CT logs & hardening**: resumable crawl of a real log, versioned JSON Schema, benchmarks.
+- **v0.3.0 Real CT logs & hardening**: resumable crawl of a real log, versioned JSON Schema, benchmarks ([docs/perf.md](docs/perf.md)).
 
 ## Limits
 
 - Batch GCD finds primes shared **between the keys you give it**. It cannot prove a key is safe, only that it is not trivially broken.
 - Fermat's method is bounded (`--fermat-rounds`): it catches close primes, not every structured weakness. ROCA and other fingerprint-based checks are not implemented.
 - `crawl` does not verify signed tree heads or SCTs: it audits keys, not the log. A checkpoint is only kept with `--resume`.
-- `math/big` is slower than GMP and memory grows with the number of moduli (the product tree holds roughly the size of all moduli). No benchmark is published yet; do not assume millions of keys fit on a laptop.
+- `math/big` is slower than GMP and memory grows with the number of moduli (the product tree holds roughly the size of all moduli). On an Apple M1, batch GCD takes 19 s for 10 000 moduli of 2048 bits and 12 minutes for 100 000; a full scan of 10 000 keys takes 3 minutes ([docs/perf.md](docs/perf.md)). Do not expect millions of keys to fit on a laptop.
 - The CT fixtures are four entries of one log, recorded on 2026-11-12: they cover the parser, not the variety of real logs.
 
 ## Author
