@@ -11,7 +11,9 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 
 	"github.com/PaulPerigault/rsa-ct-analyzer/internal/ct"
 )
@@ -152,5 +154,44 @@ func TestCrawlReplaysRecordedLog(t *testing.T) {
 	}
 	if stats.TreeSize != 3501428149 || stats.RSA != 4 || total != 4 || precerts != 2 || stats.ParseErrors != 0 {
 		t.Errorf("stats %+v, emitted %d (precerts %d)", stats, total, precerts)
+	}
+}
+
+func TestCrawlReplayWithInjectedThrottling(t *testing.T) {
+	replay := replayLog(t)
+	defer replay.Close()
+	var mu sync.Mutex
+	var seen []time.Time
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		seen = append(seen, time.Now())
+		n := len(seen)
+		mu.Unlock()
+		switch n {
+		case 2:
+			w.WriteHeader(http.StatusTooManyRequests)
+		case 4:
+			w.Header().Set("Retry-After", "0")
+			w.WriteHeader(http.StatusServiceUnavailable)
+		default:
+			replay.Config.Handler.ServeHTTP(w, r)
+		}
+	}))
+	defer srv.Close()
+	c, err := ct.NewClient(ct.ClientConfig{BaseURL: srv.URL, RateLimit: 50, Retries: 1, Backoff: time.Millisecond})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	stats, err := ct.Crawl(context.Background(), c, ct.CrawlOptions{Start: 0, Count: 12, BatchSize: 4},
+		func(int64, []byte, bool) error { return nil })
+	if err != nil || stats.RSA != 12 || len(seen) != 6 {
+		t.Fatalf("stats %+v, %d requests, err %v", stats, len(seen), err)
+	}
+	// 20 ms at the ceiling, at least 100 ms right after a 429 or a Retry-After.
+	for _, i := range []int{2, 4} {
+		if gap := seen[i].Sub(seen[i-1]); gap < 80*time.Millisecond {
+			t.Errorf("request %d came %s after a throttling answer", i+1, gap)
+		}
 	}
 }

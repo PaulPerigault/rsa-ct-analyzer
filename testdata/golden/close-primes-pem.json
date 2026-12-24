@@ -1,0 +1,21 @@
+[
+  {
+    "name": "close-primes-pem",
+    "modulus": "94c3106a3a7917280bfd04b8fd05ef523aa889f155d0d1b4794980ec7f502c6796f05dbb2ceb6e11a01106e1cb5e9e74a3f24be55dde95541cba7afcb57d11f52893f53fcf918d6bb6e528e0ec4de793425dff5de6d04ccbf9fb4b4936ece9df41bfc27b0cfc24ce43a32e0bb8f3b6c42bd78d660de87cbd810e25a013f97832a58c5d241dbb5c289ae92c55fbb3347f8c6d9f1baa00f299a41ba5a55822dde8b8115b8b9dfd6fd237759cefca5ef0408ca9c27d4cd14aec31ff4de857359e7ecf2999a3b6c1f983eb064495dfd07ff159438ddf23d4201eb7da6da36b96f453b314d451c70f1b0143803aae03261f6f39904507b4d5c4a4c5bd6ecccad33a0d",
+    "exponent": 65537,
+    "findings": [
+      {
+        "id": "close-primes",
+        "severity": "critical",
+        "title": "the two primes are close: factored with Fermat's method",
+        "detail": "The private key can be recovered from the public key alone.",
+        "evidence": {
+          "factor_bits_large": "1024",
+          "factor_bits_small": "1024",
+          "p": "c326196eb730815ffbb3d84e567893ab93e4456307090a05ed3fd3e71a7f51b2469da135d34c9df335805912b841f8b85045858b28cfe75f83cb44a65469901b7de3bb323a302744e9b17ee4cf092822d261bfbdb292cdaba2fb7da10c7b46610eb4ee6f7e81d49b33b63ed4d66c91785c685570cd90befa396987f65e94ef55",
+          "q": "c326196eb730815ffbb3d84e567893ab93e4456307090a05ed3fd3e71a7f51b2469da135d34c9df335805912b841f8b85045858b28cfe75f83cb44a65469901b7de3bb323a302744e9b17ee4cf092822d261bfbdb292cdaba2fb7da10c7b46610eb4ee6f7e81d49b33b63ed4d66c91785c685570cd90befa396987f65e94efd9"
+        }
+      }
+    ]
+  }
+]

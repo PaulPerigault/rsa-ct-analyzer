@@ -17,6 +17,9 @@ type CrawlOptions struct {
 	Count     int64 // number of entries to read
 	BatchSize int   // entries asked per request (logs usually cap at 256-1000)
 	Progress  func(done, total int64)
+	// Checkpoint, if set, is called once the range is known, then after each
+	// page: entries below next have been emitted, end is exclusive.
+	Checkpoint func(next, end int64) error
 }
 
 // CrawlStats summarises a crawl.
@@ -39,18 +42,12 @@ func Crawl(ctx context.Context, c *Client, opt CrawlOptions, emit Emit) (CrawlSt
 	if opt.Count <= 0 || opt.BatchSize <= 0 {
 		return st, errors.New("count and batch size must be positive")
 	}
-	sth, err := c.GetSTH(ctx)
+	end, err := resolveRange(ctx, c, opt, &st)
 	if err != nil {
 		return st, err
 	}
-	st.TreeSize = sth.TreeSize
-	st.Start = opt.Start
-	if st.Start == LatestEntries {
-		st.Start = max(sth.TreeSize-opt.Count, 0)
-	}
-	end := min(st.Start+opt.Count, sth.TreeSize) // exclusive
-	if st.Start < 0 || st.Start >= end {
-		return st, fmt.Errorf("nothing to read: start %d, tree size %d", st.Start, sth.TreeSize)
+	if err := checkpoint(opt, st.Start, end); err != nil {
+		return st, err
 	}
 
 	for next := st.Start; next < end; {
@@ -62,17 +59,46 @@ func Crawl(ctx context.Context, c *Client, opt CrawlOptions, emit Emit) (CrawlSt
 		if len(entries) == 0 {
 			return st, fmt.Errorf("log returned no entries for %d-%d", next, last)
 		}
+		entries = entries[:min(int64(len(entries)), last-next+1)]
 		for i, e := range entries {
 			if err := handle(&st, next+int64(i), e, emit); err != nil {
 				return st, err
 			}
 		}
 		next += int64(len(entries))
+		if err := checkpoint(opt, next, end); err != nil {
+			return st, err
+		}
 		if opt.Progress != nil {
 			opt.Progress(next-st.Start, end-st.Start)
 		}
 	}
 	return st, nil
+}
+
+// resolveRange fills the tree size and start of st and returns the exclusive end.
+func resolveRange(ctx context.Context, c *Client, opt CrawlOptions, st *CrawlStats) (int64, error) {
+	sth, err := c.GetSTH(ctx)
+	if err != nil {
+		return 0, err
+	}
+	st.TreeSize = sth.TreeSize
+	st.Start = opt.Start
+	if st.Start == LatestEntries {
+		st.Start = max(sth.TreeSize-opt.Count, 0)
+	}
+	end := min(st.Start+opt.Count, sth.TreeSize)
+	if st.Start < 0 || st.Start >= end {
+		return 0, fmt.Errorf("nothing to read: start %d, tree size %d", st.Start, sth.TreeSize)
+	}
+	return end, nil
+}
+
+func checkpoint(opt CrawlOptions, next, end int64) error {
+	if opt.Checkpoint == nil {
+		return nil
+	}
+	return opt.Checkpoint(next, end)
 }
 
 func handle(st *CrawlStats, index int64, e RawEntry, emit Emit) error {

@@ -1,0 +1,19 @@
+[
+  {
+    "name": "weak-1024-pem",
+    "modulus": "ce7d75b4b544473b4b0fe22dfc6c8a09c6be5fa77aafef413edaadcfc3ab83aa06dfb5e9b827ac50ec0025cb4e8efd7d018bf04c612aa9fb7580e12e1607ece85a1aa1ab959c5a20ac59a2cdfdb16b66baf03d2591cadc4fc818bf118eb678e28b4955607516c07febcb40424341487ed94ffe86a6c2552e78bfb46297419b7f",
+    "exponent": 65537,
+    "findings": [
+      {
+        "id": "key-size",
+        "severity": "high",
+        "title": "1024-bit RSA modulus is below the 2048-bit minimum",
+        "detail": "NIST SP 800-131A disallows RSA below 2048 bits for new keys.",
+        "evidence": {
+          "bits": "1024",
+          "minimum": "2048"
+        }
+      }
+    ]
+  }
+]

@@ -1,0 +1,21 @@
+[
+  {
+    "name": "small-factor-pem",
+    "modulus": "bc0030abf6531f643581146e340afc75f93ad8edc270af0b7796efc5078921d2cfe9fe80c2e3159e3e41cfca1dd7fd90d3d241ff09abb632f16a313abf34ada7a43d6c4ee21e7b93558d332757f42d3652ac8877b4312e3bb96d7c1c1199ec61f7f89255b1f21d3784771fd7b00d0214a99db8ec0d4f6e4a73c3c4bb75a7e7780d3f6faa6f5520aee84da9cc6c11f090dbf487a57a37af7919a641992216d09afa109776e787dacda7f51cc6cae9c82085da784cf450882fa3fab9580c20b1e76f13b25313ef9a5ce0b5f179936d285fece2055043ed992a2c5695577e39ea6c0e32c99ca6b19d6fb8507a6e4841d63c2ef7b8a268cb9c5a7a51a256e4a92adb",
+    "exponent": 65537,
+    "findings": [
+      {
+        "id": "small-factor",
+        "severity": "critical",
+        "title": "modulus is divisible by the small prime 101",
+        "detail": "The private key can be recovered from the public key alone.",
+        "evidence": {
+          "factor_bits_large": "2041",
+          "factor_bits_small": "7",
+          "p": "65",
+          "q": "1dc8448ac42b9572b9e6d313fe1b164050095285fb51379c6e3141dd4fc49d6ff861e66a93779e09dc3d1e61eb619528af7f1720cc4de519d010d2922d7f794ab72aae4e65b8ca124550aa5245b2165ec8a945c6ec6309dbd66785b8682ca93fad9e81a31eb95d575e7d539e5dca4c5e8553486239def597334a1a18a09443158d812d9220d842025c901ae616307737e6034093e0ab0a0e1d68e970f8ba1bfa228b7fea4829cc7bd3a30717e3501fb40b10ddd46dac70d251bd436197773d2220cde47caf83bd34bbad4c45f3de9967e8b1bef0d5887da65d33bc691b99a6674bc11343e7b6c03a40aef78387a50b20588ca10d0e110c1878c36d5c56eaa3f"
+        }
+      }
+    ]
+  }
+]

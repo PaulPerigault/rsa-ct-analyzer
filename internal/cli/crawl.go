@@ -1,11 +1,9 @@
 package cli
 
 import (
-	"bufio"
 	"encoding/pem"
 	"errors"
 	"fmt"
-	"os"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -22,6 +20,7 @@ type crawlFlags struct {
 	timeout   time.Duration
 	retries   int
 	out       string
+	resume    string
 }
 
 func newCrawlCmd(streams IO) *cobra.Command {
@@ -32,6 +31,10 @@ func newCrawlCmd(streams IO) *cobra.Command {
 		Long: `Reads entries from a CT log and writes the RSA certificates as one PEM bundle,
 ready for "scan". Non-RSA and malformed entries are counted and skipped.
 Progress and statistics go to stderr so stdout can be piped.
+
+With --resume, the next index is saved after each page. Running the same
+command again continues the saved range (--start and --count are then ignored)
+and appends to --out, which must be a file.
 
 Point --log-url at a public log, or at a local "mock-log" for an offline run.
 Be polite with public logs: keep --rate-limit low.`,
@@ -46,10 +49,11 @@ Be polite with public logs: keep --rate-limit low.`,
 	fl.Int64Var(&f.start, "start", ct.LatestEntries, "first entry index; -1 reads the latest --count entries")
 	fl.Int64Var(&f.count, "count", 1000, "number of entries to read")
 	fl.IntVar(&f.batchSize, "batch-size", 256, "entries requested per call")
-	fl.Float64Var(&f.rate, "rate-limit", envFloat("RSA_CT_RATE_LIMIT", 5), "max requests per second (0 = unlimited)")
+	fl.Float64Var(&f.rate, "rate-limit", envFloat("RSA_CT_RATE_LIMIT", 5), "max requests per second, lowered on HTTP 429 (0 = unlimited)")
 	fl.DurationVar(&f.timeout, "timeout", envDuration("RSA_CT_TIMEOUT", 30*time.Second), "per-request timeout")
 	fl.IntVar(&f.retries, "retries", 4, "retries on HTTP 429, 5xx and network errors")
 	fl.StringVarP(&f.out, "out", "o", "-", `output PEM file ("-" for stdout)`)
+	fl.StringVar(&f.resume, "resume", "", "checkpoint file to continue an interrupted crawl (needs --out)")
 	return cmd
 }
 
@@ -65,33 +69,31 @@ func runCrawl(cmd *cobra.Command, streams IO, f crawlFlags) (err error) {
 		return err
 	}
 
-	sink := streams.Out
-	if f.out != "-" {
-		file, openErr := os.OpenFile(f.out, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o600) //nolint:gosec // user-chosen output path
-		if openErr != nil {
-			return openErr
-		}
-		defer func() { err = errors.Join(err, file.Close()) }()
-		sink = file
+	sess, err := openSession(f, streams.Out)
+	if err != nil {
+		return err
 	}
-	w := bufio.NewWriter(sink)
+	defer func() { err = errors.Join(err, sess.close()) }()
 
 	opt := ct.CrawlOptions{
 		Start: f.start, Count: f.count, BatchSize: f.batchSize,
 		Progress: func(done, total int64) { fmt.Fprintf(streams.Err, "\rcrawl: %d/%d entries", done, total) },
 	}
+	if sess.apply(&opt, streams.Err) {
+		return nil
+	}
 	stats, err := ct.Crawl(cmd.Context(), client, opt, func(_ int64, der []byte, _ bool) error {
-		return pem.Encode(w, &pem.Block{Type: "CERTIFICATE", Bytes: der})
+		return pem.Encode(sess.w, &pem.Block{Type: "CERTIFICATE", Bytes: der})
 	})
 	fmt.Fprintln(streams.Err)
 	if err != nil {
 		return err
 	}
-	if err := w.Flush(); err != nil {
+	if err := sess.w.Flush(); err != nil {
 		return err
 	}
 	fmt.Fprintf(streams.Err,
 		"crawl: tree size %d, read %d from index %d: %d RSA kept, %d non-RSA, %d unparseable\n",
 		stats.TreeSize, stats.Fetched, stats.Start, stats.RSA, stats.NonRSA, stats.ParseErrors)
-	return nil
+	return sess.incomplete()
 }

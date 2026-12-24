@@ -13,7 +13,7 @@ I maintain this alone. The rules of the repository are written once in [AGENTS.m
 
 Two RSA moduli that share one prime factor are both broken: `gcd(n1, n2)` returns the prime, and the private keys follow. This happens in the wild when a device generates keys with too little entropy at boot ([Heninger et al., *Mining your Ps and Qs*, USENIX Security 2012](https://factorable.net/)). Certificate Transparency logs publish most of the certificates issued on the web, so they are the natural corpus to look for it.
 
-Comparing every pair of moduli is O(n²). This tool uses Bernstein's **batch GCD** (product tree, then remainder tree), which is quasi-linear, and adds the cheap checks that catch the other classic key-generation failures.
+Comparing every pair of moduli is O(n²). This tool uses Bernstein's **batch GCD** (product tree, then remainder tree), which avoids the pairs ([measured times](docs/perf.md)), and adds the cheap checks that catch the other classic key-generation failures.
 
 Design choices:
 
@@ -72,7 +72,7 @@ graph TD
 
 ## Quick Start
 
-Prerequisites: Go 1.27+ and [Task](https://taskfile.dev) (`go install github.com/go-task/task/v3/cmd/task@latest`, or run the pinned copy with `go tool -modfile=tools/go.mod task`). Docker is optional.
+Prerequisites: Go 1.27+ and [Task](https://taskfile.dev) (`go install github.com/go-task/task/v3/cmd/task@latest`, or run the pinned copy with `go tool -modfile=tools/go.mod task`). [rustup](https://rustup.rs) for the Rust crate (`rust-toolchain.toml` pins the version). Docker is optional.
 
 ```bash
 git clone https://github.com/PaulPerigault/rsa-ct-analyzer.git
@@ -102,6 +102,7 @@ docker compose up --build --abort-on-container-exit --exit-code-from scan
 rsa-ct-analyzer scan [path|-]...    audit local certificates and keys
 rsa-ct-analyzer crawl               download RSA certificates from a CT log
 rsa-ct-analyzer mock-log path...    serve local certificates as a simulated CT log
+rsa-ct-analyzer schema              print the JSON Schema of the JSON report
 rsa-ct-analyzer --version
 ```
 
@@ -129,6 +130,15 @@ Useful flags (`--help` lists all): `-f table|json`, `-o file`, `--min-severity`,
 
 Exit status: `0` clean, `1` error, `2` a finding reached `--fail-on` (`low`, `medium`, `high`, `critical`; default `none`).
 
+#### JSON report compatibility
+
+The JSON report (`scan -f json`) carries `schema_version`, currently `1`. `rsa-ct-analyzer schema` prints its JSON Schema (draft 2020-12), the file [`internal/report/schema.json`](internal/report/schema.json).
+
+- A **breaking change** bumps `schema_version`: removing or renaming a field, changing its type or meaning, making a required field optional, renaming or removing a finding ID, adding, renaming or removing a severity or a source kind.
+- A new field or a new finding ID keeps the version. Ignore fields and IDs you do not know.
+- The schema refuses unknown fields and IDs, so validate a report with the schema printed by the binary that wrote it, not with an older copy.
+- `keys` and a key's `findings` can be `null` when there is nothing to list.
+
 Crawl a log, then scan what came back:
 
 ```bash
@@ -137,6 +147,23 @@ export RSA_CT_LOG_URL=https://ct.googleapis.com/logs/us1/argon2026h2    # or the
 ```
 
 `crawl` reads the latest `--count` entries (or from `--start`), keeps RSA certificates, counts the rest, and handles precertificates, short pages, `429` and `5xx` (retries with backoff, honours `Retry-After`). Every length field of a log entry is checked and its size bounded. Keep the rate low on public logs.
+
+`--rate-limit` is a ceiling. A `429` or a `Retry-After` doubles the delay between requests (at least 100 ms); each successful request then shortens it by 10%, never below the ceiling. With `--rate-limit 0`, the delay goes back to zero once it is under 10 ms.
+
+#### Bounded run on a real log
+
+10000 entries of `argon2026h2`, resumable:
+
+```bash
+./bin/rsa-ct-analyzer crawl --log-url https://ct.googleapis.com/logs/us1/argon2026h2 \
+  --start 1000000 --count 10000 --batch-size 32 --rate-limit 2 \
+  --resume crawl.checkpoint -o crawled.pem
+./bin/rsa-ct-analyzer scan crawled.pem
+```
+
+Expected duration of the crawl: at least 2.5 minutes (313 requests of 32 entries at 2 per second). This is computed, not measured: slow answers, `429`s or shorter pages make it longer.
+
+If the crawl stops (Ctrl-C, network error, retries exhausted), run the same command again. The checkpoint holds the next index, the end of the range, the output size and its SHA-256: the range stays the one of the first run (`--start` and `--count` are ignored), and anything written after the last checkpoint is cut before appending, so no entry is written twice. `--resume` needs `-o` with a file, and refuses a checkpoint made for another log or output, or an output whose saved part was changed. If the log reports a tree smaller than the end of the range, the command reads what it can and exits with an error: run it again. To start over, delete both files.
 
 Configuration comes from flags, then from `RSA_CT_LOG_URL`, `RSA_CT_RATE_LIMIT`, `RSA_CT_TIMEOUT` and `RSA_CT_MOCK_ADDR` (see [`.env.example`](.env.example)).
 
@@ -154,6 +181,7 @@ gcds, err := batchgcd.Compute(ctx, moduli) // gcds[i] = gcd(moduli[i], product o
 task setup        # modules, .env, Git hooks (Lefthook)
 task verify       # fmt, lint, tests -race, docs, testdata, govulncheck, gitleaks
 task test         # go test -race -count=1 -cover ./...
+task fuzz         # fuzz the key and CT entry parsers, 30 seconds each
 task lint         # go vet + golangci-lint (depguard, funlen, gocyclo)
 task security     # govulncheck and gitleaks (tree and history)
 task build:all    # five platforms in dist/ with SHA256SUMS
@@ -174,14 +202,15 @@ Contributing: [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_C
 ```text
 cmd/rsa-ct-analyzer/    main: signal handling, exit codes
 internal/
-  cli/                  cobra commands: scan, crawl, mock-log
+  cli/                  cobra commands: scan, crawl, mock-log, schema
   keys/                 load RSA keys from PEM/DER, files, directories, stdin
   analyze/              checks, findings, report model, worker pool
-  report/               table (text/tabwriter) and JSON rendering
+  report/               table (text/tabwriter) and JSON rendering, JSON Schema
   ct/                   RFC 6962 client (rate limit, retries) and crawler
   ct/mocklog/           simulated CT log for tests and demos
   version/              build information (ldflags)
 pkg/batchgcd/           reusable batch GCD on math/big
+crates/rsa-core/       the same modulus checks and batch GCD in Rust, for the web playground
 dev/                    gen-testdata, readme-gen, checkdocs, commitlint
 tools/                  go.mod with the pinned dev tools (tool directives)
 testdata/               generated certificates and keys; ct/ holds recorded RFC 6962 responses
@@ -194,22 +223,22 @@ Dockerfile              multi-stage, distroless, non-root
 ## Related
 
 - [paulperigault.fr](https://paulperigault.fr): the author's portfolio. A project page links here, and the playground of the next milestone will be deployed with the same method as the portfolio (Cloudflare Pages, OpenTofu).
-- [PaulPerigault/design-system](https://github.com/PaulPerigault/design-system): the `@paulperigault/*` packages. The web playground consumes its tokens and CSS; its Rust/WebAssembly packages are the model for the planned `crates/rsa-core`.
+- [PaulPerigault/design-system](https://github.com/PaulPerigault/design-system): the `@paulperigault/*` packages. The web playground consumes its tokens and CSS; its Rust/WebAssembly packages are the model for `crates/rsa-core`.
 
 ## Roadmap
 
 Planned work is tracked in milestones, with the issues written in [`.github/backlog/`](.github/backlog/):
 
 - **v0.1.0 Initial public release**: this repository as it is.
-- **v0.2.0 Web playground (Rust/WASM + Astro)**: in-browser analysis, conformance tests between the Go and Rust implementations on golden files ([ADR 0004](docs/adr/0004-rust-wasm-playground.md), proposed).
-- **v0.3.0 Real CT logs & hardening**: resumable crawl of a real log, versioned JSON Schema, benchmarks.
+- **v0.2.0 Web playground (Rust/WASM + Astro)**: in-browser analysis, conformance tests between the Go and Rust implementations on golden files ([ADR 0004](docs/adr/0004-rust-wasm-playground.md), accepted).
+- **v0.3.0 Real CT logs & hardening**: resumable crawl of a real log, versioned JSON Schema, benchmarks ([docs/perf.md](docs/perf.md)).
 
 ## Limits
 
 - Batch GCD finds primes shared **between the keys you give it**. It cannot prove a key is safe, only that it is not trivially broken.
 - Fermat's method is bounded (`--fermat-rounds`): it catches close primes, not every structured weakness. ROCA and other fingerprint-based checks are not implemented.
-- `crawl` does not verify signed tree heads or SCTs: it audits keys, not the log. It has no checkpoint yet: an interrupted crawl restarts (v0.3.0).
-- `math/big` is slower than GMP and memory grows with the number of moduli (the product tree holds roughly the size of all moduli). No benchmark is published yet; do not assume millions of keys fit on a laptop.
+- `crawl` does not verify signed tree heads or SCTs: it audits keys, not the log. A checkpoint is only kept with `--resume`.
+- `math/big` is slower than GMP and memory grows with the number of moduli (the product tree holds roughly the size of all moduli). On an Apple M1, batch GCD takes 19 s for 10 000 moduli of 2048 bits and 12 minutes for 100 000; a full scan of 10 000 keys takes 3 minutes ([docs/perf.md](docs/perf.md)). Do not expect millions of keys to fit on a laptop.
 - The CT fixtures are four entries of one log, recorded on 2026-11-12: they cover the parser, not the variety of real logs.
 
 ## Author

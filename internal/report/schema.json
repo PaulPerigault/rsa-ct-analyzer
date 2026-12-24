@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "rsa-ct-analyzer report",
+  "description": "Output of `rsa-ct-analyzer scan --format json`, schema_version 1.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "tool", "version", "generated_at", "summary", "keys"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "tool": { "type": "string" },
+    "version": { "type": "string" },
+    "generated_at": { "type": "string", "format": "date-time" },
+    "summary": { "$ref": "#/$defs/summary" },
+    "keys": { "type": ["array", "null"], "items": { "$ref": "#/$defs/key" } }
+  },
+  "$defs": {
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "keys_analyzed",
+        "distinct_keys",
+        "non_rsa_skipped",
+        "keys_with_findings",
+        "findings_by_severity",
+        "batch_gcd"
+      ],
+      "properties": {
+        "keys_analyzed": { "type": "integer" },
+        "distinct_keys": { "type": "integer" },
+        "non_rsa_skipped": { "type": "integer" },
+        "keys_with_findings": { "type": "integer" },
+        "findings_by_severity": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "info": { "type": "integer" },
+            "low": { "type": "integer" },
+            "medium": { "type": "integer" },
+            "high": { "type": "integer" },
+            "critical": { "type": "integer" }
+          }
+        },
+        "batch_gcd": { "type": "boolean" }
+      }
+    },
+    "key": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fingerprint_sha256", "bits", "exponent", "sources", "findings"],
+      "properties": {
+        "fingerprint_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "bits": { "type": "integer" },
+        "exponent": { "type": "integer" },
+        "sources": { "type": "array", "items": { "$ref": "#/$defs/source" } },
+        "findings": { "type": ["array", "null"], "items": { "$ref": "#/$defs/finding" } }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "kind"],
+      "properties": {
+        "path": { "type": "string" },
+        "kind": { "enum": ["certificate", "public-key", "private-key"] },
+        "subject": { "type": "string" },
+        "issuer": { "type": "string" },
+        "not_after": { "type": "string", "format": "date-time" },
+        "cert_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "precertificate": { "type": "boolean" },
+        "signature_algorithm": { "type": "string" }
+      }
+    },
+    "finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "severity", "title"],
+      "properties": {
+        "id": {
+          "enum": [
+            "key-size",
+            "public-exponent",
+            "small-factor",
+            "perfect-square",
+            "prime-modulus",
+            "close-primes",
+            "shared-prime",
+            "duplicate-key",
+            "weak-signature",
+            "expired",
+            "private-key-material"
+          ]
+        },
+        "severity": { "enum": ["info", "low", "medium", "high", "critical"] },
+        "title": { "type": "string" },
+        "detail": { "type": "string" },
+        "evidence": { "type": "object", "additionalProperties": { "type": "string" } }
+      }
+    }
+  }
+}

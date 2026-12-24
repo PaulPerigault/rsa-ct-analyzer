@@ -22,8 +22,8 @@ is flags first, then `RSA_CT_*` environment variables documented in `.env.exampl
 - Pipelines compose with shell (`crawl | scan -`) and with CI (`--fail-on`, JSON output).
 - No persistence: a crawl that is interrupted restarts. Resumable crawl is planned (issue in v0.3.0) with
   a checkpoint file, not a database.
-- Memory grows with the number of moduli (batch GCD works on the whole set). Documented in the README, to
-  be measured by the benchmark issue.
+- Memory grows with the number of moduli (batch GCD works on the whole set). Documented in the README,
+  measured in [perf.md](../perf.md).
 
 ## Alternatives rejected
 

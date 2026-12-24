@@ -35,3 +35,6 @@ Thumbs.db
 
 # vendored skills are tracked as they are
 !.claude/skills/**/coverage.*
+
+# Rust build output
+/target/
