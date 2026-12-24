@@ -1,7 +1,7 @@
 # Rust side of the web playground (ADR 0004). The Go code stays the reference implementation.
 [workspace]
 resolver = "3"
-members = ["crates/rsa-core"]
+members = ["crates/rsa-core", "crates/rsa-core-wasm"]
 
 [workspace.package]
 version = "0.0.0"
@@ -13,3 +13,12 @@ publish = false
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
+
+# The only release build is the `.wasm` of the web playground: optimise for size.
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+# wasm-bindgen reads the custom sections, then drops them (`dev/wasm`).
+strip = "debuginfo"

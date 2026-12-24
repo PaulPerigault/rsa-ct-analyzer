@@ -31,7 +31,30 @@ measure tends to that figure. It stays far below comparing every pair, which giv
 Up to 10 000 keys the Fermat loop dominates and grows with the number of keys. At 100 000 keys, batch GCD alone takes 12 minutes
 and becomes a large part of the total.
 
-## Conditions
+## WebAssembly module (`crates/rsa-core-wasm`)
+
+Size of `rsa_core_wasm_bg.wasm` after `wasm-bindgen`, measured on 2026-12-24 with `task wasm:build` (Apple M1, macOS,
+Rust 1.99.1, wasm-bindgen 0.2.130, release profile of `Cargo.toml`, no `wasm-opt`).
+
+| Raw | gzip level 9 (Go `compress/gzip`) | Budget (gzip) |
+| --- | --- | --- |
+| 127 682 bytes | 49 020 bytes | 56 300 bytes |
+
+The budget is `maxGzipBytes` in `dev/wasm/main.go`, about 15 % above the measure. The JavaScript glue is not counted.
+
+Time of the calls in Node 22 on the same machine, one run each. The keys have no small factor, so every check runs.
+
+| `check_key`, modulus | Time | `shared_primes`, set | Time |
+| --- | --- | --- | --- |
+| 2048 bits | 0.1 s | 250 keys of 2048 bits (64 000 bytes) | 0.3 s |
+| 4096 bits | 0.4 s | 1000 keys of 2048 bits (256 000 bytes) | 2.6 s |
+| 8192 bits | 2.3 s | 500 keys of 4096 bits (256 000 bytes) | 2.5 s |
+| 16 384 bits | 15.5 s | 250 keys of 16 384 bits (512 000 bytes) | 7.0 s |
+
+This is why the binding refuses a modulus over 8192 bits and a set over 256 KiB. A call can still take more than 2 seconds: a page
+must run it in a Web Worker.
+
+## Conditions of the Go measures
 
 Apple M1, 8 cores, 8 GB of memory, macOS, Go 1.27.5, 2026-12-24, one run per size. The machine was busy with other work (load
 average between 8 and 20): read these times as an upper bound.

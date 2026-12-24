@@ -115,6 +115,12 @@ linters:
               desc: report renders analyze results only
             - pkg: github.com/PaulPerigault/rsa-ct-analyzer/internal/keys
               desc: report renders analyze results only
+        devwasm:
+          list-mode: lax
+          files: ["**/dev/wasm/**", "!**/*_test.go"]
+          deny:
+            - pkg: github.com/
+              desc: the wasm build tool uses the standard library only
         cmd:
           list-mode: lax
           files: ["**/cmd/**"]

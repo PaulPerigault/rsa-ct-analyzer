@@ -9,6 +9,8 @@ ignore = []
 
 [licenses]
 allow = ["MIT"]
+# Build-time only, through wasm-bindgen: its Unicode tables have their own licence.
+exceptions = [{ crate = "unicode-ident", allow = ["Unicode-3.0"] }]
 confidence-threshold = 0.93
 
 [bans]

@@ -37,7 +37,8 @@ Mitigation, which is a condition of acceptance:
 
 - A second toolchain to pin (`rust-toolchain.toml`, `wasm32` target), audit (`cargo deny`, `cargo audit`)
   and keep updated.
-- A size budget for the `.wasm`, measured before it is fixed.
+- A size budget for the `.wasm`, measured before it is fixed: `task wasm:build` enforces it ([measures](../perf.md)).
+  The `.wasm` is built from the repository and not committed, because the bytes can differ between systems.
 - If the golden files cannot be kept in sync at reasonable cost, the fallback is a plain static site with
   recorded examples and no in-browser analysis.
 
