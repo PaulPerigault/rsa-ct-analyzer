@@ -1,0 +1,38 @@
+body {
+  margin: 0;
+  overflow-wrap: break-word;
+}
+
+.page {
+  padding-block: var(--pp-space-l);
+}
+
+section {
+  margin-block-start: var(--pp-space-2xl);
+}
+
+h1 {
+  font-size: var(--pp-font-size-4);
+}
+
+h2 {
+  font-size: var(--pp-font-size-3);
+}
+
+p,
+ul {
+  max-inline-size: var(--pp-size-prose);
+}
+
+a {
+  color: var(--pp-color-accent-text);
+}
+
+pre {
+  overflow-inline: auto;
+  padding: var(--pp-space-s);
+  background-color: var(--pp-color-surface);
+  border: var(--pp-size-rule) solid var(--pp-color-line);
+  border-radius: var(--pp-radius-surface);
+  font-size: var(--pp-font-size--1);
+}

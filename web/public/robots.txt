@@ -1,0 +1,3 @@
+# Crawling stays allowed so that the noindex meta can be read.
+User-agent: *
+Disallow:

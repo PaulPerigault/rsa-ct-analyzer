@@ -100,6 +100,29 @@ jobs:
         run: cargo install --locked wasm-bindgen-cli@0.2.130
       - run: task wasm:check
 
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+      - uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e # v2.2.0
+        with:
+          version: ${{ env.TASK_VERSION }}
+      - run: task web:install
+      - run: task web:verify
+      - name: known vulnerabilities of the packages
+        run: npm audit --audit-level=high
+        working-directory: web
+      - name: Lighthouse budgets
+        uses: treosh/lighthouse-ci-action@f7e634c1119b73c70851271c2182a2be93d762a1 # 13.8.0
+        with:
+          configPath: web/.lighthouserc.json
+
   docs-and-data:
     needs: lint
     runs-on: ubuntu-latest
@@ -246,7 +269,7 @@ jobs:
   # The only required check: branch protection points here.
   ci:
     if: always()
-    needs: [lint, commitlint, test, rust, docs-and-data, build, e2e, security, codeql, zizmor, image]
+    needs: [lint, commitlint, test, rust, web, docs-and-data, build, e2e, security, codeql, zizmor, image]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
